@@ -7,9 +7,93 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="theme-color" content="#000000">
-<title>Pyhrnbahn-Simulator – Linz Hbf → Selzthal</title>
+<title>Bahnsimulator 3D – Pyhrnbahn – Linz Hbf → Selzthal</title>
 <meta name="claude:search" content="Fahrsimulator der Pyhrnbahn von Linz Hbf nach Selzthal mit Lok 1116, PZB, Sifa, Wetter, Bahnübergängen und Buchfahrplan. Führerstandsansicht im Browser, ähnlich Zusi oder Train Simulator.">
-<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js">
+// ===== 3D-Bahnhöfe: Bahnsteige, Weichen, Menschen =====
+const S3={on:false,idx:-1,o:[],pp:[],was:false,t:0,ab:0};
+const SK=s=>S3.on&&S3.idx===ST.indexOf(s);
+const dbl2=k=>DBL.some(d=>k>=d[0]&&k<=d[1]);
+const sm=u=>{u=clamp(u,0,1);return u*u*(3-2*u)};
+function human(){const r=Math.random,M=c=>new THREE.MeshLambertMaterial({color:c}),g=new THREE.Group();
+ const cl=new THREE.Color().setHSL(r(),.4+.2*r(),.3+.25*r()),pc=new THREE.Color().setHSL(.6,.25,.15+.2*r()),sk=[0xf1c9a5,0xd9a57b,0xb97f58,0x8d5a3b][r()*4|0],hr=[0x2a1d14,0x5a3a20,0xb8905a,0x999999,0x111111][r()*5|0];
+ const bx=(w,h,d,c,y)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c));m.position.y=y;return m};
+ const lm=(x,y,c,w,h,l)=>{const p=new THREE.Group();p.position.set(x,y,0);p.add(bx(w,h,l,c,-h/2));return p};
+ g.lL=lm(-.1,.84,pc,.15,.84,.17);g.lR=lm(.1,.84,pc,.15,.84,.17);g.aL=lm(-.27,1.42,cl,.09,.6,.11);g.aR=lm(.27,1.42,cl,.09,.6,.11);
+ const hd=new THREE.Mesh(new THREE.SphereGeometry(.115,10,8),M(sk));hd.position.y=1.6;
+ const hh=new THREE.Mesh(new THREE.SphereGeometry(.12,10,6,0,6.283,0,1.8),M(hr));hh.position.y=1.62;
+ g.add(g.lL,g.lR,g.aL,g.aR,bx(.42,.62,.24,cl,1.13),hd,hh);
+ if(r()<.55){const b=bx(.3,.4,.16,[0x223355,0x553322,0x222222][r()*3|0],1.15);b.position.z=-.2;g.add(b)}
+ g.scale.setScalar(.92+.16*r());return g}
+function build3(i){
+ if(!S3.sc){S3.sc=new THREE.Scene();S3.amb=new THREE.AmbientLight(0xffffff,.8);S3.sun=new THREE.DirectionalLight(0xffffff,.8);S3.sun.position.set(.4,.75,-.35);S3.sc.add(S3.amb,S3.sun);S3.sc.fog=new THREE.Fog(0xd6e6f0,60,900)}
+ for(const o of S3.o)S3.sc.remove(o.m);for(const p of S3.pp)S3.sc.remove(p.g);if(S3.IM)for(const m of S3.IM)S3.sc.remove(m);
+ S3.o=[];S3.pp=[];S3.idx=i;S3.was=false;
+ const q=ST[i],tg=q.km*1000,big=RT.big.test(q.n)&&q.n!=="Selzthal",pw=q.n==="Selzthal"?12:dbl2(q.km)?3.1:5.6,M=(c,e)=>new THREE.MeshLambertMaterial({color:c,emissive:e||0});
+ const add=(w,h,d,c,s,lat,y,e)=>{const m=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),M(c,e));S3.sc.add(m);const o={m,s,lat,h:y};S3.o.push(o);return o};
+ for(let s=tg-210;s<tg+10;s+=10){add(pw-1.7,.55,10.02,0xaeb0b3,s+5,(1.7+pw)/2,.275);add(.32,.03,10,0xe8d44d,s+5,1.86,.56);add(.35,.03,10,0xdedede,s+5,2.3,.56)}
+ add(pw-1.7,.55,.4,0x909296,tg+10.2,(1.7+pw)/2,.275);
+ if(q.halt)for(let s=tg-200;s<tg-30;s+=14){add(.12,3.7,.12,0x44484e,s,pw-.45,2.4);add(.12,3.7,.12,0x44484e,s,2.4,2.4);add(pw-1.5,.14,14,0x59606a,s+7,(1.9+pw)/2,4.3);
+  add(.3,.1,.3,0xfff4c8,s,(2.4+pw-.45)/2,4.2,0xfff4c8)}
+ for(let s=tg-190;s<tg-40;s+=38)add(.5,.45,1.7,0x6b4a2e,s,pw-1.2,.8);
+ add(.12,2.8,.12,0x444444,tg-90,pw-.4,1.95);add(1.8,.7,.1,0x124a8a,tg-90,pw-.4,3.5);
+ // Weichen (Doppelschlag) mit Zungen, Herzstück, Laterne und Schwellenfächer
+ const sl=[],rl=[];
+ if(big)for(const[a,dir]of[[tg-400,0],[tg+100,1]]){const L=70,cf=u=>-9*(dir?1-sm(u):sm(u));
+  for(let s=0;s<L;s+=.65)sl.push([a+s,cf(s/L)]);for(let s=0;s<L;s+=2)rl.push([a+s+1,cf((s+1)/L)]);
+  const bl=add(.09,.2,4.5,0xd0d4da,a+(dir?L-3:3),.6,.12);add(.09,.2,4.5,0xd0d4da,a+(dir?L-3:3),-.6,.12);
+  add(.55,.18,2.2,0xb8bcc2,a+L*(dir?.33:.67),-1.4,.1);
+  add(.05,1,.05,0x333333,a+(dir?L-5:5),1.5,.5);add(.34,.34,.08,0xf2f2f2,a+(dir?L-5:5),1.5,1.1,0x666666)}
+ S3.sl=sl;S3.rl=rl;
+ const ism=new THREE.InstancedMesh(new THREE.BoxGeometry(2.6,.14,.26),M(0x5a4d42),Math.max(1,sl.length)),rim=new THREE.InstancedMesh(new THREE.BoxGeometry(.08,.17,2.1),M(0xc9cdd4),Math.max(2,rl.length*2));
+ ism.frustumCulled=rim.frustumCulled=false;S3.IM=[ism,rim];S3.sc.add(ism,rim);S3.ism=ism;S3.rim=rim;S3.dm=new THREE.Object3D();
+ // Fahrgäste
+ const N=16+8;for(let j=0;j<N;j++){const g=human(),w=j<16;S3.sc.add(g);
+  const s=tg-125+hs(j,tg)*95,lat=2.5+hs(j,tg+1)*Math.max(.3,pw-3.2);
+  S3.pp.push({g,s,lat,st:w?"w":"x",tx:lat,ts:s,sp:1.1+.5*Math.random(),ph:Math.random()*6,dly:0,dj:0,pw,tg})}}
+function R3S(W,H,f,hor,x,off,dk,zmax,tun){
+ S3.on=false;if(tun||!window.THREE||!TR||!TR.r)return;
+ let i=-1;ST.forEach((q,j)=>{if(q.pl&&x>q.km*1000-650&&x<q.km*1000+260)i=j});if(i<0)return;
+ if(S3.idx!==i)build3(i);S3.on=true;
+ const now=performance.now(),dt=S.paused?0:Math.min(.1,(now-S3.t)/1000);S3.t=now;
+ S3.amb.intensity=.3+.7*(1-dk);S3.sun.intensity=.1+.8*(1-dk);S3.sc.fog.color.copy(TR.U.uFog.value);S3.sc.fog.far=Math.min(TR.U.uFd.value,900);
+ const D=j=>S.x-28-26*j,pos=(o,s,lat,y)=>{const z=s-x;o.visible=z>-40&&z<900;o.position.set(lat+off(z),y,-z)};
+ for(const o of S3.o)pos(o.m,o.s,o.lat,o.h);
+ const dm=S3.dm,la=(s)=>{const z=s-x;return off(z)};
+ S3.sl.forEach((p,n)=>{const z=p[0]-x,sl2=(la(p[0]+.65)-la(p[0]))/.65+(p[1]===0?0:0);dm.position.set(p[1]+off(z),.1,-z);dm.rotation.set(0,0,0);dm.updateMatrix();S3.ism.setMatrixAt(n,dm.matrix)});S3.ism.instanceMatrix.needsUpdate=true;
+ S3.rl.forEach((p,n)=>{const z=p[0]-x,yw=Math.atan2((S3.rl[Math.min(n+1,S3.rl.length-1)]||p)[1]-p[1],2.0)*(n<S3.rl.length-1?1:0);for(let k=0;k<2;k++){dm.position.set(p[1]+(k?.7175:-.7175)+off(z),.12,-z);dm.rotation.set(0,yw,0);dm.updateMatrix();S3.rim.setMatrixAt(n*2+k,dm.matrix)}});S3.rim.instanceMatrix.needsUpdate=true;
+ const open=S.door&&S.ns===i&&S.v<.5,q=ST[i];
+ if(open&&!S3.was){S3.was=true;let a=0;for(const p of S3.pp){if(p.st==="w"&&Math.random()<.8){p.st="b";p.dj=clamp(Math.round((S.x-28-p.s)/26),0,3);p.dly=Math.random()*10}
+   else if(p.st==="x"&&a<8){a++;p.st="a";p.dj=a%4;p.s=D(p.dj);p.lat=1.55;p.tx=Math.min(p.pw-.5,2.4+Math.random()*1.2);p.ts=p.tg-150-Math.random()*60;p.dly=1+Math.random()*9;p.g.visible=false}}}
+ if(!S.door&&S3.was){S3.was=false;for(const p of S3.pp)if(p.st==="b")p.st="x"}
+ for(const p of S3.pp){if(p.st==="x"){p.g.visible=false;continue}
+  let mv=false,dx=0,ds=0;
+  if(p.st==="b"){p.tx=1.55;p.ts=D(p.dj)+(p.dj%2?.6:-.6)}
+  if(p.st!=="w"){if(p.dly>0)p.dly-=dt;else{dx=p.tx-p.lat;ds=p.ts-p.s;const dd=Math.hypot(dx,ds);if(dd<.15){if(p.st==="b"||p.st==="a"||1)p.st="x"}else{mv=true;const sp=Math.min(p.sp*dt,dd);p.lat+=dx/dd*sp;p.s+=ds/dd*sp;p.ph+=dt*p.sp*5.2}}}
+  const g=p.g,z=p.s-x;g.visible=!(p.st==="a"&&p.dly>0)&&z>-40&&z<650;
+  g.position.set(p.lat+off(z),p.lat>1.8?.55:.55*sm((p.lat-1.2)/.6),-z);
+  g.rotation.y=mv?Math.atan2(dx,-ds):-Math.PI/2+Math.sin(p.ph)*.08;
+  const sw=mv?Math.sin(p.ph)*.55:0;g.lL.rotation.x=sw;g.lR.rotation.x=-sw;g.aL.rotation.x=-sw*.8;g.aR.rotation.x=sw*.8;g.position.y+=mv?Math.abs(Math.sin(p.ph))*.03:0;
+  if(!mv)p.ph+=dt*.6}
+ TR.r.render(S3.sc,TR.cam);g.drawImage(TR.r.domElement,0,0,W,H)}
+// ===== Zusatz-Sound: Wind, Regen, Flanschenquietschen, Bremsenquietschen, Türsignal, Gong, Kompressor =====
+let A2=null;
+function gong(on){const t=AC.currentTime;[[on?784:659,t],[on?622:523,t+.55]].forEach(([f,tt])=>{const o=AC.createOscillator(),gn=AC.createGain();o.type="sine";o.frequency.value=f;o.connect(gn);gn.connect(AC.destination);gn.gain.setValueAtTime(0,tt);gn.gain.linearRampToValueAtTime(.09,tt+.02);gn.gain.exponentialRampToValueAtTime(.001,tt+1.1);o.start(tt);o.stop(tt+1.2)})}
+function snd2(){if(!AC||!S.started||S.mute)return;
+ if(!A2){const nz=()=>{const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=b.getChannelData(0);for(let k=0;k<d.length;k++)d[k]=Math.random()*2-1;const s=AC.createBufferSource();s.buffer=b;s.loop=true;return s},
+  ch=(src,ty,fr,Q)=>{const fl=AC.createBiquadFilter();fl.type=ty;fl.frequency.value=fr;fl.Q.value=Q;const gn=AC.createGain();gn.gain.value=0;src.connect(fl);fl.connect(gn);gn.connect(AC.destination);src.start();return[fl,gn,src]},
+  os=(ty,fr)=>{const o=AC.createOscillator();o.type=ty;o.frequency.value=fr;return o};
+  A2={wind:ch(nz(),"lowpass",500,.7),rain:ch(nz(),"highpass",3000,.4),sq:ch(os("sawtooth",2300),"bandpass",2300,9),bk:ch(os("sawtooth",1700),"bandpass",1700,12),bp:ch(os("square",1000),"lowpass",1800,.5),cm:ch(os("square",48),"lowpass",170,1),pd:false,bt:0}}
+ const t=AC.currentTime,v=S.v,km=S.x/1000,run=S.paused?0:1,tn=S.tun?1.7:1,wx=S.wx[0],now=performance.now()/1000;
+ A2.wind[0].frequency.setTargetAtTime(300+v*14,t,.2);A2.wind[1].gain.setTargetAtTime(run*clamp(v/42,0,1)*.1*tn,t,.2);
+ A2.rain[1].gain.setTargetAtTime(run*(wx==="Regen"?.05:wx==="Schnee"?.012:0)*(S.tun?.15:1),t,.3);
+ const cu=Math.abs(curv(km)),fq=clamp(cu*v/9-.25,0,1);A2.sq[1].gain.setTargetAtTime(run*fq*.03,t,.2);A2.sq[2].frequency.setTargetAtTime(2100+Math.sin(now*1.7)*260+v*12,t,.1);
+ A2.bk[1].gain.setTargetAtTime(run*(S.bp>.25&&v>.6&&v<9?.022*S.bp:0),t,.1);A2.bk[2].frequency.setTargetAtTime(1500+v*80,t,.1);
+ if(S.door!==A2.pd){A2.pd=S.door;A2.bt=now+2;gong(S.door)}
+ A2.bp[1].gain.setTargetAtTime(run*(now<A2.bt&&(now*5%1)<.55?.04:0),t,.005);
+ A2.cm[1].gain.setTargetAtTime(run*((S.t%75)<7&&Math.sin(S.t*13)>0?.05:0),t,.02)}
+const _snd=snd;snd=function(){_snd();snd2()};
+</script>
 <style>
 *{box-sizing:border-box}
 html,body{margin:0;height:100%;overflow:hidden;background:#000;font-family:"Segoe UI",system-ui,sans-serif;color:#e8eaed}
@@ -357,12 +441,14 @@ function drawCab(W,H,dk){
  gauge(cx+2.3*r,cy+r*.12,r*.62,300,50,[[S.fe/1000,"#ff9a30"]],"Zugkraft kN");
  const box=(x,y,w,h)=>{g.fillStyle="#0b0d10";g.fillRect(x,y,w,h);g.strokeStyle=sh(110,114,120);g.lineWidth=2;g.strokeRect(x,y,w,h)};
  // EBuLa-Display (elektronischer Buchfahrplan)
- {const w=r*3.5,h=r*1.35,x=cx-2.9*r-w,y=y0+H*.03,s2=ST[S.ns],dl=S.t-sched(clamp(km,0,KM))*60,q=Math.floor(T0*60+S.t),p2=n=>String(n).padStart(2,"0");
+ {const w=r*3.5,h=r*1.8,x=cx-2.9*r-w,y=y0+H*.03,s2=ST[S.ns],dl=S.t-sched(clamp(km,0,KM))*60,q=Math.floor(T0*60+S.t),p2=n=>String(n).padStart(2,"0");
   box(x,y,w,h);g.font="700 "+(r*.2)+"px 'Courier New',monospace";g.fillStyle="#7cff8a";
   g.fillText(s2.n.toUpperCase().slice(0,22),x+6,y+h*.22);g.font=(r*.17)+"px 'Courier New',monospace";
-  g.fillText("an "+clk(s2.arr*60)+"  km "+km.toFixed(1),x+6,y+h*.44);
-  g.fillStyle=dl>60?"#ff6b62":dl>20?"#f0b24a":"#7cff8a";g.fillText("Versp. "+fmt(dl),x+6,y+h*.66);
-  g.fillStyle="#7cff8a";g.fillText(p2(Math.floor(q/3600)%24)+":"+p2(Math.floor(q/60)%60)+":"+p2(q%60),x+6,y+h*.88)}
+  g.fillText("an "+clk(s2.arr*60)+"  km "+km.toFixed(1),x+6,y+h*.3);
+  {const c=dl>60?"#ff6b62":dl>20?"#f0b24a":"#7cff8a",ab=Math.abs(dl),mn=Math.floor(ab/60),sc2=Math.round(ab%60);g.fillStyle=c;g.font="700 "+(r*.15)+"px 'Courier New',monospace";g.fillText(dl>20?"VERSPÄTUNG":dl<-20?"VORLAUF":"PÜNKTLICH",x+6,y+h*.5);g.fillText(dlTrend(dl),x+w*.5,y+h*.5);
+g.font="700 "+(r*.5)+"px 'Courier New',monospace";g.fillText((dl<-20?"−":"+")+mn+":"+String(sc2).padStart(2,"0")+" min",x+6,y+h*.82);
+const bw=w-12,u=clamp(dl/600,-1,1);g.fillStyle="#1b2a1e";g.fillRect(x+6,y+h*.88,bw,h*.06);g.fillStyle=c;g.fillRect(x+6+bw/2,y+h*.88,bw/2*u,h*.06);g.fillStyle="#7cff8a";g.font=(r*.17)+"px 'Courier New',monospace"}
+  g.fillStyle="#7cff8a";g.fillText(p2(Math.floor(q/3600)%24)+":"+p2(Math.floor(q/60)%60)+":"+p2(q%60),x+w*.62,y+h*.3)}
  // Meldeleuchten PZB / Sifa / Türen / Schleudern
  {const w=r*3.1,h=r*1.35,x=cx+2.9*r,y=y0+H*.03;box(x,y,w,h);
   const L=[["1000",S.pz>0,"#5aa0ff"],["500",S.pz>1,"#f0d040"],["PZB",S.warn||S.eb,"#ff5040"],["SIFA",S.sifa>30,"#ff9a30"],["TÜR",S.door,"#6fd47a"],["SCHL",S.slip,"#ffcf40"]];
@@ -545,9 +631,9 @@ function draw(){
   if(!s.pl)continue;
   const tg=s.km*1000,z1=Math.max(tg-210-x,2.6),z2=Math.min(tg+10-x,zmax),pw=s.n==="Selzthal"?12:dbl(s.km)?3.1:5.6;
   if(z2<=2.6||z1>=zmax)continue;
-  poly([P(1.7,.55,z1),P(1.7,.55,z2),P(pw,.55,z2),P(pw,.55,z1)],"#aeb0b3");
-  poly([P(1.7,0,z1),P(1.7,0,z2),P(1.7,.55,z2),P(1.7,.55,z1)],"#7e8084");
-  poly([P(1.7,.55,z1),P(1.7,.55,z2),P(2.05,.55,z2),P(2.05,.55,z1)],"#e8d44d");
+  if(!SK(s))poly([P(1.7,.55,z1),P(1.7,.55,z2),P(pw,.55,z2),P(pw,.55,z1)],"#aeb0b3");
+  if(!SK(s))poly([P(1.7,0,z1),P(1.7,0,z2),P(1.7,.55,z2),P(1.7,.55,z1)],"#7e8084");
+  if(!SK(s))poly([P(1.7,.55,z1),P(1.7,.55,z2),P(2.05,.55,z2),P(2.05,.55,z1)],"#e8d44d");
   if(s.halt){const bg=RT.big.test(s.n),len=bg?110:55+hs(s.km,6)*30,fl=bg||hs(s.km,7)>.55?2:1,hh=fl*3.6+.4,e2=tg-40-x,e1=e2-len,b1=Math.max(e1,2.6),b2=Math.min(e2,zmax),wc=["#eadfc3","#f0e2b0","#d9d2c0","#e9d6b4"][Math.floor(hs(s.km,8)*4)],rc=["#8a3b2e","#6e3a2a","#5a5a5e"][Math.floor(hs(s.km,9)*3)];
  if(b2>b1+1){poly([P(8,0,b1),P(8,0,b2),P(8,hh,b2),P(8,hh,b1)],wc);poly([P(8,hh,b1),P(8,hh,b2),P(11.5,hh+2.6,b2),P(11.5,hh+2.6,b1)],rc);
   for(let q=e1+6;q<e2-4;q+=7){if(q<4||q>zmax)continue;const dr=Math.abs(q-(e1+e2)/2)<4;for(let r1=0;r1<fl;r1++){const y0=dr&&!r1?0:.9+r1*3.6,y1=y0+(dr&&!r1?2.3:1.6);poly([P(8,y0,q),P(8,y0,q+2),P(8,y1,q+2),P(8,y1,q)],dr&&!r1?"#4a3a2e":"#33465c")}}
@@ -568,7 +654,8 @@ function draw(){
  if(!tun){for(let j=Math.ceil(x/14);j*14<x+Math.min(zmax,260);j++){const z=j*14-x;if(z<4)continue;const E=env(j*14/1000);if(E.town>.5)continue;
   if(E.fld>.3&&hs(Math.floor(j/9),3)<.7){const a=P(-8.5,0,z),b=P(-8.5,1.2,z);g.strokeStyle="#6b5a45";g.lineWidth=Math.max(1,f*.05/z);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()}
   if(j%4===0){const a=P(-5.2,0,z),b=P(-5.2,6.2,z);g.strokeStyle="#4a4038";g.lineWidth=Math.max(1,f*.07/z);g.beginPath();g.moveTo(a[0],a[1]);g.lineTo(b[0],b[1]);g.stroke()}}}
- // Fahrleitung
+ R3S(W,H,f,hor,x,off,dk,zmax,tun);
+// Fahrleitung
  const wire=[];g.strokeStyle="#3b3f45";
  for(let j=Math.ceil((x+zmax)/65);j*65>x+3;j--){const z=j*65-x;
   const b=P(-3.4,0,z),t=P(-3.4,7.4,z),a=P((j%2?.25:-.25),5.6,z);
