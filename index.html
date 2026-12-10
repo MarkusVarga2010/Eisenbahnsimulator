@@ -9,20 +9,32 @@ canvas{display:block}.p{position:fixed;background:rgba(14,17,23,.8);border:1px s
 #nx{right:10px;top:10px;max-width:42vw;line-height:1.5}#ck{left:50%;top:10px;transform:translateX(-50%);font:700 20px "Courier New",monospace}
 #ct{left:10px;bottom:10px;width:min(420px,calc(100% - 20px))}#ct input{width:100%;accent-color:#d4101a}#ct button{margin:4px 4px 0 0;background:#232a35;color:#eef;border:1px solid #475163;border-radius:5px;padding:7px 10px;font:inherit}
 #toast{position:fixed;left:50%;top:18%;transform:translateX(-50%);background:rgba(14,17,23,.92);border:1px solid #6b7686;padding:10px 16px;border-radius:6px;opacity:0;transition:.25s;pointer-events:none}#toast.s{opacity:1}
-#ov{position:fixed;inset:0;background:rgba(8,10,14,.92);display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto;z-index:9}#ov .b{max-width:600px;line-height:1.5}
+#ov{position:fixed;inset:0;background:rgba(8,10,14,.92);display:flex;align-items:flex-start;justify-content:center;padding:16px;overflow:auto;z-index:9}#ov .b{max-width:640px;line-height:1.5;margin:auto}
 select,#go{background:#232a35;color:#eef;border:1px solid #475163;border-radius:5px;padding:6px;font:inherit}#go{background:#a50d16;padding:10px 24px;font-size:16px;cursor:pointer}
 .hide{display:none!important}kbd{background:#2a313d;border:1px solid #4a5465;border-radius:4px;padding:0 5px}
 </style></head><body><canvas id="ws" style="position:fixed;inset:0;pointer-events:none"></canvas>
 <div class="p" id="sp"><span id="lim">60</span><span id="v">0</span> <small>km/h</small><br><small id="gr"></small></div>
 <div class="p" id="ck">06:04:00</div><div class="p" id="nx"></div>
 <div class="p" id="ct"><div id="lt">Fahrhebel 0</div><input type="range" id="sl" min="-100" max="100" value="0" step="5">
-<button id="bd">Türen (T)</button><button id="be">Notbremse (X)</button><button id="bc">Kamera (C)</button><button id="bl">Licht (L)</button><button id="bw">Wischer (Q)</button><button id="bh">Horn (H)</button><button id="bfs">Vollbild (V)</button><button id="bu">HUD (U)</button><button id="bp">Pause (P)</button><button id="bf">Zeitraffer (F)</button></div>
+<button id="bd">Türen (T)</button><button id="be">Notbremse (X)</button><button id="bc">Kamera (C)</button><button id="bl">Licht (L)</button><button id="bs">SIFA (Enter)</button><button id="bw">Wischer (Q)</button><button id="bh">Horn (H)</button><button id="bfs">Vollbild (V)</button><button id="bu">HUD (U)</button><button id="bp">Pause (P)</button><button id="bf">Zeitraffer (F)</button></div>
 <div id="toast"></div>
 <div id="ov"><div class="b"><h1 style="margin:0">Pyhrnbahn 3D</h1><p>Linz Hbf → Selzthal · 104,2 km · Taurus 1116 · Abfahrt 06:04</p>
 <p>Halte in Traun, Neuhofen, Rohr-Bad Hall, Kremsmünster, Kirchdorf, Micheldorf, Klaus, Hinterstoder, Roßleithen, Windischgarsten, Spital am Pyhrn, Ardning und Selzthal. Im Haltebereich vor dem Bahnsteigende anhalten, <kbd>T</kbd> öffnen, 20 s warten, nach Fahrplan schließen und abfahren.</p>
 <p><kbd>W</kbd>/<kbd>S</kbd> Zugkraft/Bremse · <kbd>Leertaste</kbd> Rollen · <kbd>T</kbd> Türen · <kbd>X</kbd> Notbremse · <kbd>C</kbd> Kamera · <kbd>L</kbd> Licht · <kbd>K</kbd> Kabinenlicht · <kbd>N</kbd> Tag/Nacht · <kbd>V</kbd> Vollbild · <kbd>H</kbd> Horn · <kbd>Q</kbd> Wischer · <kbd>U</kbd> Anzeigen aus/ein · <kbd>M</kbd> Ton · <kbd>P</kbd> Pause · <kbd>F</kbd> Zeitraffer</p>
-<p>Wetter <select id="wx"><option value="z">Zufall</option><option value="k">Klar</option><option value="r">Regen</option><option value="s">Schnee</option><option value="n">Nebel</option></select>
- Zuggewicht <select id="ms"><option>250</option><option selected>450</option><option>650</option></select></p>
+<div style="display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;margin:8px 0">
+<label>Zugart</label><select id="zt"><option value="reg">Regionalzug (alle Halte)</option><option value="rex">REX / InterRegio (nur Hauptbahnhöfe)</option><option value="gut">Güterzug (durch bis Selzthal)</option></select>
+<label>Zuggewicht</label><select id="ms"><option>250</option><option selected>450</option><option>650</option><option>900</option></select>
+<label>Wetter</label><select id="wx"><option value="z">Zufall</option><option value="k">Klar</option><option value="r">Regen</option><option value="s">Schnee</option><option value="n">Nebel</option></select>
+<label>Tageslicht</label><select id="lt"><option value="echt">Echtzeit (dunkel bis 7:40)</option><option value="tag">Immer Tag</option><option value="nacht">Immer Nacht</option></select>
+<label>Anfangsverspätung</label><select id="dl"><option value="z">Zufall</option><option value="0" selected>Pünktlich</option><option value="3">+3 min</option><option value="8">+8 min</option><option value="15">+15 min</option></select>
+<label>Rote Signale</label><select id="rt"><option value="0">Keine</option><option value="3">Wenige (3)</option><option value="6" selected>Mehrere (6)</option><option value="10">Viele (10)</option></select>
+<label>Zugsicherung</label><select id="sg"><option value="3" selected>PZB + Sifa</option><option value="1">Nur PZB</option><option value="2">Nur Sifa</option><option value="0">Aus (Anfänger)</option></select>
+<label>Fahrverhalten</label><select id="md"><option value="1" selected>Realistisch (träge)</option><option value=".35">Direkt (Arcade)</option></select>
+<label>Fahrhilfe</label><select id="as"><option value="0" selected>Aus</option><option value="1">Bremspunkt-Anzeige</option></select>
+<label>Kamera</label><select id="cm"><option value="0" selected>Führerstand</option><option value="1">Außenkamera</option></select>
+<label>Grafik</label><select id="ql"><option value="2">Hoch</option><option value="1" selected>Mittel</option><option value=".7">Niedrig</option></select>
+<label>Lautstärke</label><select id="vl"><option value="1">Laut</option><option value=".6" selected>Mittel</option><option value=".3">Leise</option><option value="0">Aus</option></select>
+<label>Ansagen</label><select id="sy"><option value="1" selected>An</option><option value="0">Aus</option></select></div>
 <p><button id="go">Abfahrt in Linz Hbf</button></p><small>Stilisiert nach ÖBB-/Wikipedia-Daten (Kilometer, Seehöhen, Tunnel, Fahrplan KBS 140). Nicht für den Betrieb gedacht.</small></div></div>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
 <script>
@@ -95,10 +107,11 @@ const sleep=new THREE.InstancedMesh(new THREE.BoxGeometry(2.6,.2,.26),mat(0x6b66
 {const mp=[],ar=[],w=[];for(let m=0;m<KM*1000+300;m+=65){const a=altAt(m/1000),tn=inTun(m/1000);if(!tn){mp.push([-3.4,a+3.75,-m,0,1,1,1]);ar.push([-1.7,a+7.2,-m])}w.push(new THREE.Vector3(((m/65)%2?.25:-.25),a+(tn?4.95:5.6),-m))}
  const mm=inst(new THREE.BoxGeometry(.25,7.5,.25),mat(0x5a5f66),mp);inst(new THREE.BoxGeometry(3.4,.12,.12),mat(0x5a5f66),ar);
  sc.add(new THREE.Line(new THREE.BufferGeometry().setFromPoints(w),new THREE.LineBasicMaterial({color:0x2a2d32})))}
+let TREES=null;
 // Bäume, Häuser
 {const T=[],tc=[];for(let i=0;i<9000&&T.length<5500;i++){const m=hs(i,1)*KM*1000,l=(hs(i,2)>.5?1:-1)*(14+Math.pow(hs(i,3),2)*380),k=m/1000;if(inTun(k))continue;const y=terr(m,l);if(y>1250||nz(m*.011,l*.011)*.5+.5<.45)continue;
   const h=7+hs(i,4)*10;T.push([l,y+h/2-.3,-m,0,h*.32,h,h*.32]);tc.push(new THREE.Color().setHSL(.3+hs(i,5)*.05,.4,.14+hs(i,6)*.1))}
- const cg=new THREE.ConeGeometry(1,1,6);inst(cg,mat(0xffffff),T,tc);
+ const cg=new THREE.ConeGeometry(1,1,6);TREES=inst(cg,mat(0xffffff),T,tc);
  const H=[],hr=[],hc=[],cols=[0xece4d0,0xe0d2b0,0xd8c9a8,0xd9b9a0,0xefe9dc];
  for(let i=0;i<1400&&H.length<420;i++){const m=hs(i,11)*KM*1000,k=m/1000;let town=k<10?.6:.1;for(const s of ST)if(s.pl&&Math.abs(k-s.km)<.7)town=.7;if(hs(i,12)>town*.6||inTun(k))continue;
   const l=(hs(i,13)>.5?1:-1)*(22+hs(i,14)*50),y=terr(m,l),w=8+hs(i,15)*8,h=5+hs(i,16)*(k<10?14:4),r=hs(i,17)*3;H.push([l,y+h/2,-m,r,w,h,w*.8]);hc.push(cols[i%5]);hr.push([l,y+h+2,-m,r+Math.PI/4,w*.75,4,w*.62])}
@@ -127,7 +140,7 @@ function sigMake(m,kind,i,main){const a=altAt(m/1000),g=new THREE.Group(),V=kind
  if(V){lamp("y",4.25);lamp("g",3.8)}else{lamp("r",4.65);lamp("g",4.15)}sc.add(g);const q={m,kind,i,L,main,r:null};SG.push(q);return q}
 ST.forEach((s,i)=>{if(!s.halt||i===0)return;const m=s.km*1000,e=sigMake(m-650,"E",i);sigMake(m-1650,"V",i,e);if(i<ST.length-1)sigMake(m+120,"X",i)});
 BLK.forEach((k,j)=>{const b=sigMake(k*1000,"B",j);sigMake(k*1000-1000,"V",j,b)});
-const REDS=SG.filter(q=>q.kind==="E"&&q.i>=2||q.kind==="B").sort(()=>Math.random()-.5).slice(0,6);REDS.forEach(q=>q.r={until:null,w:20+Math.random()*50});REDS.sort((p,q)=>p.m-q.m);
+const REDS=[];function setReds(n){REDS.length=0;SG.forEach(q=>q.r=null);SG.filter(q=>q.kind==="E"&&q.i>=2||q.kind==="B").sort(()=>Math.random()-.5).slice(0,n).forEach(q=>{q.r={until:null,w:20+Math.random()*50};REDS.push(q)});REDS.sort((p,q)=>p.m-q.m)}setReds(6);
 const isRed=q=>q.kind==="X"?q.i===S.ns:!!(q.r&&S.x<q.m+5&&(q.r.until==null||S.t<q.r.until));
 function sigUpdate(){for(const q of SG){if(Math.abs(q.m-S.x)>2600)continue;if(q.kind==="V"){const r=isRed(q.main);q.L.y.color.set(r?0xffc400:0x2a2410);q.L.g.color.set(r?0x1a2a1c:0x30ff60)}else{const r=isRed(q);q.L.r.color.set(r?0xff2a20:0x2a1010);q.L.g.color.set(r?0x1a2a1c:0x30ff60)}}}
 // Beschlagene Frontscheibe + Scheibenwischer (2D-Overlay, nur im Führerstand)
@@ -151,18 +164,35 @@ function windshield(dt,tun){const W=innerWidth,H=innerHeight,dp=Math.min(deviceP
 // Geschwindigkeitstafeln (Lz) an den Wechseln
 {const mk=v=>{const c=document.createElement("canvas");c.width=c.height=128;const g=c.getContext("2d");g.fillStyle="#f2f2f2";g.fillRect(0,0,128,128);g.strokeStyle="#111";g.lineWidth=6;g.strokeRect(3,3,122,122);g.fillStyle="#111";g.font="700 80px sans-serif";g.textAlign="center";g.fillText(v/10,64,92);return new THREE.CanvasTexture(c)},tc={};
  for(const e of LIM){if(e[0]===0||inTun(e[0]))continue;const m=e[0]*1000,a=altAt(e[0]),tx=tc[e[1]]||(tc[e[1]]=mk(e[1])),p=new THREE.Mesh(new THREE.PlaneGeometry(.9,.9),new THREE.MeshBasicMaterial({map:tx}));p.position.set(2.9,a+2.4,-m);sc.add(p);box(.08,2,.08,0x444444,2.9,a+1.2,-m)}}
-// Ton
-let AC,AN={},HORN=0,CKX=0,BPp=0;
+let CFG_PZB=1,CFG_SIFA=1,ASSIST=0,TAU=1,VOL=.6,SAY=1;
+function applyCfg(){const v=i=>$(i).value;LIGHT=v("lt");const z=+v("sg");CFG_PZB=z&1;CFG_SIFA=z>>1&1;ASSIST=+v("as");TAU=+v("md");VOL=+v("vl");SAY=+v("sy");camMode=+v("cm");setReds(+v("rt"));
+ const d=v("dl");S.t=(d==="z"?[0,2,4,6,9,12][Math.floor(Math.random()*6)]:+d)*60;
+ const q=+v("ql");R.setPixelRatio(Math.min(devicePixelRatio||1,q));resize();if(TREES)TREES.count=Math.round(TREES.instanceMatrix.count*(q>=1.5?1:q>=1?.75:.5));
+ const zt=v("zt");buildTrain(zt);const keep=zt==="rex"?/Traun|Kremsm|Kirchdorf|Micheldorf|Klaus|Windisch|Spital|Selzthal/:zt==="gut"?/Selzthal/:null;
+ if(keep)ST.forEach(x=>{if(x.halt&&!keep.test(x.n))x.halt=false});S.ns=nextHalt(1);if(zt==="gut"&&S.mass===450)S.mass=900}
+// Ton: Taurus 1116 (Umrichter in Stufen, Trafo 33,4 Hz, Lüfter, Kompressor, Makrofon, Tunnelhall)
+let AC,AN={},HORN=0,CKX=0,BPp=0,MUTE=false,BUS,WET;
 function audioInit(){try{AC=new(window.AudioContext||window.webkitAudioContext)();const nb=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
- const osc=(ty,f,lp)=>{const o=AC.createOscillator();o.type=ty;o.frequency.value=f;const g=AC.createGain();g.gain.value=0;let n=o;if(lp){const l=AC.createBiquadFilter();l.type="lowpass";l.frequency.value=lp;o.connect(l);n=l}n.connect(g);g.connect(AC.destination);o.start();return[o,g]};
- const noi=(ty,f)=>{const q=AC.createBufferSource();q.buffer=nb;q.loop=true;const fl=AC.createBiquadFilter();fl.type=ty;fl.frequency.value=f;const g=AC.createGain();g.gain.value=0;q.connect(fl);fl.connect(g);g.connect(AC.destination);q.start();return[fl,g]};
- AN.w=osc("sawtooth",200,1800);AN.h1=osc("sawtooth",415);AN.h2=osc("sawtooth",330);AN.r=noi("lowpass",400);AN.c=noi("bandpass",900);AN.b=noi("highpass",3500)}catch(e){AC=null}}
-function snd(){if(!AC||!S.started)return;const t=AC.currentTime,v=S.v,run=S.paused?0:1,e=clamp(S.fe/300e3,0,1.2),tn=inTun(S.x/1000);
- AN.w[0].frequency.setTargetAtTime(140+v*19,t,.15);AN.w[1].gain.setTargetAtTime(run*(e*.02+Math.min(v,30)*.0004),t,.2);
- AN.r[0].frequency.setTargetAtTime(250+v*28,t,.1);AN.r[1].gain.setTargetAtTime(run*Math.min(.35,v/35*.16*(tn?1.6:1)+(WXs[0]==="Regen"?.03:0)),t,.1);
- if(v>.4&&run&&!tn&&Math.floor(S.x/25)>Math.floor(CKX/25)){const g=AN.c[1].gain,a=.1+Math.min(v/30,1)*.25;for(const o of[0,.13]){g.setValueAtTime(a,t+o);g.exponentialRampToValueAtTime(.0008,t+o+.08)}}CKX=S.x;
- const dp=Math.abs(S.bp-BPp);BPp=S.bp;AN.b[1].gain.setTargetAtTime(run*clamp(dp*60,0,.07),t,.05);
- const h=HORN>0&&run?.07:0;AN.h1[1].gain.setTargetAtTime(h,t,.03);AN.h2[1].gain.setTargetAtTime(h,t,.03)}
+ BUS=AC.createGain();BUS.gain.value=VOL;BUS.connect(AC.destination);const ir=AC.createBuffer(2,AC.sampleRate*2.5,AC.sampleRate);for(let c=0;c<2;c++){const x=ir.getChannelData(c);for(let i=0;i<x.length;i++)x[i]=(Math.random()*2-1)*Math.pow(1-i/x.length,2.5)}
+ const cv=AC.createConvolver();cv.buffer=ir;WET=AC.createGain();WET.gain.value=0;BUS.connect(cv);cv.connect(WET);WET.connect(AC.destination);
+ const osc=(ty,f,lp)=>{const o=AC.createOscillator();o.type=ty;o.frequency.value=f;const g=AC.createGain();g.gain.value=0;let n=o;if(lp){const l=AC.createBiquadFilter();l.type="lowpass";l.frequency.value=lp;o.connect(l);n=l}n.connect(g);g.connect(BUS);o.start();return[o,g]};
+ const noi=(ty,f)=>{const q=AC.createBufferSource();q.buffer=nb;q.loop=true;const fl=AC.createBiquadFilter();fl.type=ty;fl.frequency.value=f;const g=AC.createGain();g.gain.value=0;q.connect(fl);fl.connect(g);g.connect(BUS);q.start();return[fl,g]};
+ AN.i1=osc("sawtooth",500,2600);AN.i2=osc("square",750,3000);AN.i3=osc("sine",1000);AN.t1=osc("sine",33.4);AN.t2=osc("sine",66.8);AN.cp=osc("sawtooth",58,260);AN.pz=osc("sine",1000);AN.h1=osc("sawtooth",370,1800);AN.h2=osc("sawtooth",466,1800);
+ AN.fan=noi("bandpass",700);AN.r=noi("lowpass",400);AN.c=noi("bandpass",800);AN.b=noi("highpass",3500);AN.sq=noi("bandpass",2400)}catch(e){AC=null}}
+function say(x){if(MUTE||!SAY||!window.speechSynthesis)return;try{const u=new SpeechSynthesisUtterance(x);u.lang="de-AT";u.rate=.95;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}}
+function beep(f,d,g,dl){if(!AC||MUTE)return;const t=AC.currentTime+(dl||0),o=AC.createOscillator(),q=AC.createGain();o.frequency.value=f;q.gain.setValueAtTime(g,t);q.gain.exponentialRampToValueAtTime(.0005,t+d);o.connect(q);q.connect(BUS);o.start(t);o.stop(t+d)}
+function muteT(){MUTE=!MUTE;if(AC)MUTE?AC.suspend():AC.resume();if(MUTE&&window.speechSynthesis)speechSynthesis.cancel();msg(MUTE?"Ton aus":"Ton an")}
+function snd(){if(!AC||!S.started||MUTE)return;const t=AC.currentTime,v=S.v,run=S.paused?0:1,e=clamp(S.fe/300e3,0,1.2),km=S.x/1000,tn=inTun(km),kh=v*3.6,T=(x,g,k)=>x[1].gain.setTargetAtTime(g,t,k);
+ const fb=420+Math.floor(kh/9)*95+(kh%9)*6,pw=run*(e>.02?.012+e*.03:Math.min(kh,40)*.0001);
+ AN.i1[0].frequency.setTargetAtTime(fb,t,.05);AN.i2[0].frequency.setTargetAtTime(fb*1.5,t,.05);AN.i3[0].frequency.setTargetAtTime(fb*2.02,t,.05);T(AN.i1,pw,.12);T(AN.i2,pw*.5,.12);T(AN.i3,pw*.3,.12);
+ T(AN.t1,run*(.012+e*.03),.3);T(AN.t2,run*(.005+e*.015),.3);AN.fan[0].frequency.setTargetAtTime(500+e*500+kh*3,t,.4);T(AN.fan,run*(.015+e*.06+Math.min(kh,100)*.0003),.4);
+ const cy=S.t%110,cpo=cy<22||(cy>60&&cy<64);T(AN.cp,run&&cpo?.03*(Math.sin(S.t*31)>0?1:.3):0,.03);
+ AN.r[0].frequency.setTargetAtTime(250+kh*8,t,.1);T(AN.r,run*Math.min(.35,v/35*.16*(tn?1.6:1)+(WXs[0]==="Regen"?.03:0)),.1);
+ if(v>.4&&run&&!tn&&Math.floor(S.x/25)>Math.floor(CKX/25)){const g=AN.c[1].gain,a=.08+Math.min(v/30,1)*.25;for(const o of[0,2.7,11.8,14.5]){const dl=Math.min(.5,o/Math.max(v,1.5));g.setValueAtTime(a,t+dl);g.exponentialRampToValueAtTime(.0008,t+dl+.07)}}CKX=S.x;
+ const dp=Math.abs(S.bp-BPp);BPp=S.bp;T(AN.b,run*clamp(dp*60,0,.07),.05);T(AN.sq,run&&S.bp>.35&&kh<12&&kh>.8?.02*S.bp:0,.1);
+ const lim=limAt(km)/3.6;T(AN.pz,run&&(v>lim+.9||S.eb||S.sifa>30)?.03*(Math.sin(t*20)>0?1:0):0,.01);
+ const h=HORN>0&&run?.09:0;T(AN.h1,h,.04);T(AN.h2,h,.04);WET.gain.setTargetAtTime(tn?.9:.04,t,.3);
+ const ns=ST[S.ns];if(ns&&S.ann!==S.ns&&ns.km*1000-S.x<2000){S.ann=S.ns;say("Nächster Halt: "+ns.n+".")}}
 // Vollbild
 const fsOn=()=>document.fullscreenElement||document.webkitFullscreenElement;
 function goFS(en){const d=document,el=d.documentElement;if(fsOn()){if(!en)(d.exitFullscreen||d.webkitExitFullscreen).call(d);return}
@@ -170,9 +200,15 @@ function goFS(en){const d=document,el=d.documentElement;if(fsOn()){if(!en)(d.exi
  try{const p=rq.call(el,{navigationUI:"hide"});if(p&&p.then)p.then(()=>{try{screen.orientation.lock("landscape").catch(()=>{})}catch(e){}}).catch(()=>{})}catch(e){}}
 function hudT(){document.querySelectorAll(".p").forEach(e=>e.classList.toggle("hide"))}
 // Zug (Außenansicht): Taurus + Wagen
-const train=new THREE.Group();{const lok=new THREE.Group();box(2.9,3.6,19.3,0xc8102e,0,2.6,-9.65,lok);box(2.7,.5,19.3,0x7d0a1c,0,.9,-9.65,lok);box(2.4,1.2,.3,0x1c242d,0,3.3,-.1,lok);train.add(lok);
- for(let i=0;i<5;i++){const z=-21-i*26,w=new THREE.Group();box(2.9,3.4,25.6,0xe9ebee,0,2.6,z,w);box(2.95,.7,25.6,0xc8102e,0,1.4,z,w);box(2.95,1.1,23.4,0x26323f,0,3.2,z,w);train.add(w)}}
-sc.add(train);
+const train=new THREE.Group();sc.add(train);
+function buildTrain(k){while(train.children.length)train.remove(train.children[0]);
+ const lok=new THREE.Group();box(2.9,3.6,19.3,0xc8102e,0,2.6,-9.65,lok);box(2.7,.5,19.3,0x7d0a1c,0,.9,-9.65,lok);box(2.4,1.2,.3,0x1c242d,0,3.3,-.1,lok);train.add(lok);
+ const n=k==="gut"?12:k==="rex"?6:5,L=k==="gut"?19:26;
+ for(let i=0;i<n;i++){const z=-21-i*(L+.5),w=new THREE.Group();
+  if(k==="gut"){box(2.9,.5,L,0x26292e,0,1.1,z,w);box(2.9,i%2?2.2:2.6,L-1,[0x2f5d8a,0x8b8e92,0x6b4a3a][i%3],0,2.5,z,w)}
+  else{box(2.9,3.4,L-.4,k==="rex"?0xdfe2e6:0xe9ebee,0,2.6,z,w);box(2.95,.7,L-.4,0xc8102e,0,1.4,z,w);box(2.95,1.1,L-2.6,0x26323f,0,3.2,z,w)}
+  train.add(w)}}
+buildTrain("reg");
 // Fahrerstand (3D)
 const rig=new THREE.Group();sc.add(rig);rig.add(cam);const cab=new THREE.Group();rig.add(cab);const LK={y:0,p:0};
 const cm=new THREE.MeshLambertMaterial({color:0x4a4d53,emissive:0x16171a}),cl2=new THREE.MeshLambertMaterial({color:0x9a9ea5,emissive:0x1a1b1d}),cd=new THREE.MeshLambertMaterial({color:0x1d1f23,emissive:0x08090a});
@@ -195,7 +231,7 @@ function cabDraw(l,s,dl){const km=S.x/1000,v=S.v*3.6,an=x=>Math.PI*.75+clamp(x,0
  dg.fillStyle=S.eb?"#ff4030":"#ff9a30";dg.fillText(S.eb?"ZWANGSBREMSUNG":"Zugkraft "+Math.round(S.fe/1000)+" kN · Bremse "+Math.round(S.bp/1.25*100)+" %",256,450);dt.needsUpdate=true;
  eg.fillStyle="#05100a";eg.fillRect(0,0,512,256);eg.fillStyle="#7cff8a";eg.textAlign="left";eg.font="700 34px 'Courier New',monospace";eg.fillText(s.n.toUpperCase().slice(0,22),14,48);eg.font="26px 'Courier New',monospace";eg.fillText("an "+clk(s.arr*60)+"   km "+km.toFixed(1),14,100);
  eg.fillStyle=dl>60?"#ff6b62":dl>20?"#f0b24a":"#7cff8a";eg.fillText("Versp. "+fmt(dl),14,150);eg.fillStyle="#7cff8a";eg.fillText("Soll "+l+" km/h",14,200);et.needsUpdate=true;
- const d=s.km*1000+120-S.x,on=[d<1000&&d>0&&!S.door,d<250&&d>-5&&!S.door,S.eb||v>l+1,S.door,S.slip],L=[["1000","#5aa0ff"],["500","#f0d040"],["PZB","#ff5040"],["TÜR","#6fd47a"],["SCHL","#ffcf40"]];
+ const d=s.km*1000+120-S.x,on=[d<1000&&d>0&&!S.door,d<250&&d>-5&&!S.door,S.eb||v>l+1,S.door,S.slip,S.sifa>30],L=[["1000","#5aa0ff"],["500","#f0d040"],["PZB","#ff5040"],["TÜR","#6fd47a"],["SCHL","#ffcf40"],["SIFA","#ff9a30"]];
  lmg.fillStyle="#0b0d10";lmg.fillRect(0,0,256,256);L.forEach((q,i)=>{const x=10+(i%2)*124,y=10+Math.floor(i/2)*80;lmg.fillStyle=on[i]?q[1]:"#20252c";lmg.fillRect(x,y,112,68);lmg.fillStyle=on[i]?"#000":"#667";lmg.font="700 28px sans-serif";lmg.textAlign="center";lmg.fillText(q[0],x+56,y+44)});lmt.needsUpdate=true}
 R.domElement.style.touchAction="none";let drag=null;
 R.domElement.addEventListener("pointerdown",e=>{drag=[e.clientX,e.clientY]});addEventListener("pointerup",()=>drag=null);
@@ -206,30 +242,31 @@ const sky=new THREE.Color(),fogc=new THREE.Color();sc.fog=new THREE.Fog(0x9fc4e8
 const PN=1800,pp=new Float32Array(PN*3);for(let i=0;i<PN;i++)pp.set([(Math.random()-.5)*60,Math.random()*25-8,(Math.random()-.5)*60],i*3);
 const pg=new THREE.BufferGeometry();pg.setAttribute("position",new THREE.BufferAttribute(pp,3));const pts=new THREE.Points(pg,new THREE.PointsMaterial({color:0xcfd8e6,size:.12,transparent:true,opacity:.7}));pts.frustumCulled=false;sc.add(pts);
 // ---------- Simulation ----------
-let S,WXs=WX.k,camMode=0,alwaysDay=false;
-function init(){S={x:-5,v:0,lever:0,t:0,door:false,eb:false,ns:nextHalt(1),dwell:0,fe:0,bp:0,paused:false,ts:1,started:false,done:false,slip:false,hl:1,cl:0,mass:450,sway:0}}init();
+let S,WXs=WX.k,camMode=0,alwaysDay=false,LIGHT="echt";
+function init(){S={sifa:0,x:-5,v:0,lever:0,t:0,door:false,eb:false,ns:nextHalt(1),dwell:0,fe:0,bp:0,paused:false,ts:1,started:false,done:false,slip:false,hl:1,cl:0,mass:450,sway:0}}init();
 function msg(t,c){const e=$("toast");e.textContent=t;e.style.borderColor=c||"#6b7686";e.classList.add("s");clearTimeout(msg.h);msg.h=setTimeout(()=>e.classList.remove("s"),4000)}
-function setLever(v){S.lever=clamp(Math.round(v*20)/20,-1,1);$("sl").value=S.lever*100}
+function setLever(v){S.sifa=0;S.lever=clamp(Math.round(v*20)/20,-1,1);$("sl").value=S.lever*100}
 function eb(w){if(S.eb)return;S.eb=true;setLever(0);msg(w,"#ff6b62")}
 function toggleDoor(){if(S.done||!S.started)return;const s=ST[S.ns],tg=s.km*1000;
- if(S.door){if(S.dwell<DW)return msg("Fahrgastwechsel läuft noch ("+Math.ceil(DW-S.dwell)+" s)","#f0b24a");if(S.t<s.dep*60-3)return msg("Abfahrt erst um "+clk(s.dep*60),"#f0b24a");S.door=false;S.ns=nextHalt(S.ns+1);return msg("Türen geschlossen – Abfahrt frei","#6fd47a")}
+ if(S.door){if(S.dwell<DW)return msg("Fahrgastwechsel läuft noch ("+Math.ceil(DW-S.dwell)+" s)","#f0b24a");if(S.t<s.dep*60-3)return msg("Abfahrt erst um "+clk(s.dep*60),"#f0b24a");S.door=false;S.ns=nextHalt(S.ns+1);say("Zug fährt ab.");for(let q=0;q<4;q++)beep(q%2?1000:1250,.12,.05,q*.14);return msg("Türen geschlossen – Abfahrt frei","#6fd47a")}
  if(S.v>.1)return msg("Türen nur im Stillstand","#ff6b62");if(S.x<tg-130||S.x>tg+15)return msg(S.x<tg-130?"Noch "+Math.round(tg-130-S.x)+" m bis in den Haltebereich":"Haltebereich überfahren","#ff6b62");
- S.door=true;S.dwell=0;setLever(0);const d=S.t-s.arr*60;msg(s.n+": "+(d>30?"Verspätung "+fmt(d):d<-30?"zu früh "+fmt(d):"pünktlich"),"#6fd47a");
+ S.door=true;S.dwell=0;setLever(0);say(s.n+(S.ns===ST.length-1?". Endstation, bitte alle aussteigen.":". Bitte Türen beachten."));beep(1400,.15,.06);beep(1400,.15,.06,.25);const d=S.t-s.arr*60;msg(s.n+": "+(d>30?"Verspätung "+fmt(d):d<-30?"zu früh "+fmt(d):"pünktlich"),"#6fd47a");
  if(S.ns===ST.length-1){S.done=true;$("ov").classList.remove("hide");$("ov").innerHTML='<div class="b"><h1>'+s.n+' erreicht</h1><p>Fahrzeit '+Math.floor(S.t/60)+' min · Abweichung '+fmt(d)+'</p><button id="go" onclick="location.reload()">Nochmal fahren</button></div>'}}
 function sim(dt){const m=S.mass*1e3,km=S.x/1000,lim=limAt(km)/3.6,gr=grade(km),lv=S.lever;let Ft=0,bt=0;
  if(S.eb)bt=1.25;else if(lv>0){if(!S.door)Ft=Math.min(300e3*lv,6400e3*lv/Math.max(S.v,2))}else bt=-lv*.85;
- S.fe+=(Ft-S.fe)*Math.min(1,dt/.7);S.bp+=(bt-S.bp)*Math.min(1,dt/(bt>S.bp?2.2:3.5));
+ S.fe+=(Ft-S.fe)*Math.min(1,dt/(.7*TAU));S.bp+=(bt-S.bp)*Math.min(1,dt/((bt>S.bp?2.2:3.5)*TAU));
  let F=S.fe;const lf=87e3*9.81*WXs[1];S.slip=F>lf&&S.v<28;if(S.slip)F=lf*.7;
  const Rr=S.v>.05?(4000+110*S.v)*S.mass/450+5.5*S.v*S.v:0,a=(F-Rr-m*9.81*gr/1000)/m-(S.v>0?S.bp:0);let nv=S.v+a*dt;
  if((nv<.02&&F<800&&lv<=.02)||(S.door&&S.v<.5))nv=0;S.v=Math.max(0,nv);const ox=S.x;S.x+=S.v*dt;S.t+=dt;if(S.door)S.dwell+=dt;
  let pl=lim;const si=ST[S.ns];if(si&&!S.door){const d=si.km*1000+120-S.x;if(d<250&&d>-5)pl=Math.min(pl,45/3.6);else if(d<1000&&d>0)pl=Math.min(pl,85/3.6)}
  for(const q of REDS){const d=q.m-S.x;if(d<1500&&d>-5&&(q.r.until==null||S.t<q.r.until)){if(q.r.until==null&&d<1400)q.r.until=S.t+d/12+25+q.r.w;if(d<250&&d>-3)pl=Math.min(pl,45/3.6);else if(d<1000&&d>0)pl=Math.min(pl,85/3.6);if(ox<q.m&&S.x>=q.m)eb("Haltzeigendes Signal überfahren – Zwangsbremsung")}}
- if(S.v-pl>2.5)eb("Zwangsbremsung (PZB): Geschwindigkeit überschritten");if(S.eb&&S.v===0&&lv<=0)S.eb=false;
+ if(CFG_SIFA&&S.v>.5&&!S.eb){S.sifa+=dt;if(S.sifa>30&&!S.sw){S.sw=1;msg("SIFA: Wachsamkeitstaste (Enter) drücken!","#ffb040")}if(S.sifa>36)eb("Zwangsbremsung (Sifa): Wachsamkeitstaste nicht betätigt")}else if(S.v<.5)S.sifa=0;if(S.sifa<30)S.sw=0;
+ if(CFG_PZB&&S.v-pl>2.5)eb("Zwangsbremsung (PZB): Geschwindigkeit überschritten");if(S.eb&&S.v===0&&lv<=0)S.eb=false;
  if(si&&!S.door&&ox<si.km*1000+120&&S.x>=si.km*1000+120&&S.ns<ST.length-1){eb("Halt überfahren! Zwangsbremsung");S.ns=nextHalt(S.ns+1)}}
 // ---------- Darstellung ----------
 const tmpC=new THREE.Color(),dayC=new THREE.Color(0x9fc4e8),nightC=new THREE.Color(0x05070d),grey=new THREE.Color(0x8e959c);
 function frame(dt){const km=S.x/1000,a=altAt(km),tmin=T0+S.t/60,tun=inTun(km)||inTun(km+.003);
- let d=alwaysDay?1:clamp((tmin-440)/70,0,1)*clamp((990-tmin)/70,0,1);
+ let d=LIGHT==="tag"?1:LIGHT==="nacht"?0:clamp((tmin-440)/70,0,1)*clamp((990-tmin)/70,0,1);
  sky.copy(nightC).lerp(dayC,d);if(WXs[0]!=="klar")sky.lerp(grey,.6*d+.2*(1-d)).multiplyScalar(.9);
  sc.background=sky;sc.fog.color.copy(sky);sc.fog.far=WXs[2];sc.fog.near=WXs[0]==="Nebel"?5:50;
  hemi.intensity=tun?.35:.12+.95*d;sun.intensity=tun?0:d*(WXs[0]==="klar"?1:.45);head.intensity=S.hl?(S.hl===2?2.2:1.2)*(tun?1:1-.75*d):0;tunL.intensity=tun?.8:0;cabL.intensity=S.cl?.6:0;
@@ -246,8 +283,8 @@ function frame(dt){const km=S.x/1000,a=altAt(km),tmin=T0+S.t/60,tun=inTun(km)||i
 function hud(){const km=S.x/1000,l=limAt(km),s=ST[S.ns],tg=s.km*1000,dl=S.t-(()=>{let pk=0,pt=0;for(const h of ST.filter(x=>x.halt)){if(km<=h.km)return pt+(h.arr*60-pt)*(km-pk)/Math.max(h.km-pk,1e-6);pk=h.km;pt=h.dep*60}return pt})();
  $("v").textContent=Math.round(S.v*3.6);$("v").style.color=S.v*3.6>l+3?"#ff6b62":"";$("lim").textContent=l;$("gr").textContent=(grade(km)>=0?"Steigung ":"Gefälle ")+Math.abs(grade(km)).toFixed(1)+" ‰ · "+Math.round(altAt(km))+" m";
  const q=Math.floor(T0*60+S.t),p2=n=>String(n).padStart(2,"0");$("ck").textContent=p2(Math.floor(q/3600)%24)+":"+p2(Math.floor(q/60)%60)+":"+p2(q%60);
- const rs=REDS.find(q=>{const d=q.m-S.x;return d>-5&&d<700&&(q.r.until==null||S.t<q.r.until)});const st=rs&&!S.door?"Signal zeigt Halt in "+Math.max(0,Math.round(rs.m-S.x))+" m – Fahrerlaubnis abwarten":S.door?(S.dwell<DW?"Fahrgastwechsel … "+Math.ceil(DW-S.dwell)+" s":S.t<s.dep*60-3?"Abfahrt um "+clk(s.dep*60):"Abfahrt frei – Türen schließen (T)"):(tg-130-S.x<0?"Im Haltebereich – anhalten, Türen öffnen (T)":"noch "+(tg-130-S.x>1000?((tg-130-S.x)/1000).toFixed(1)+" km":Math.round(tg-130-S.x)+" m")+" bis Haltebereich");
- $("nx").innerHTML="Nächster Halt: <b>"+s.n+"</b> (an "+clk(s.arr*60)+")<br>"+st+"<br><b style='color:"+(dl>60?"#ff6b62":dl>20?"#f0b24a":"#6fd47a")+"'>"+fmt(dl)+"</b> · km "+km.toFixed(1);
+ const dr=tg-5-S.x,bd=S.v*S.v/1.5+S.v*4,asst=ASSIST&&!S.door&&dr>0&&dr<4000?"<br>"+(dr-bd<30?"<b style='color:#ff6b62'>JETZT BREMSEN</b>":"Bremspunkt in "+Math.round(dr-bd)+" m"):"";const rs=REDS.find(q=>{const d=q.m-S.x;return d>-5&&d<700&&(q.r.until==null||S.t<q.r.until)});const st=rs&&!S.door?"Signal zeigt Halt in "+Math.max(0,Math.round(rs.m-S.x))+" m – Fahrerlaubnis abwarten":S.door?(S.dwell<DW?"Fahrgastwechsel … "+Math.ceil(DW-S.dwell)+" s":S.t<s.dep*60-3?"Abfahrt um "+clk(s.dep*60):"Abfahrt frei – Türen schließen (T)"):(tg-130-S.x<0?"Im Haltebereich – anhalten, Türen öffnen (T)":"noch "+(tg-130-S.x>1000?((tg-130-S.x)/1000).toFixed(1)+" km":Math.round(tg-130-S.x)+" m")+" bis Haltebereich");
+ $("nx").innerHTML="Nächster Halt: <b>"+s.n+"</b> (an "+clk(s.arr*60)+")<br>"+st+"<br><b style='color:"+(dl>60?"#ff6b62":dl>20?"#f0b24a":"#6fd47a")+"'>"+fmt(dl)+"</b> · km "+km.toFixed(1)+asst;
  $("lt").textContent=S.eb?"Schnellbremsung":S.lever>0?"Zugkraft "+Math.round(S.lever*100)+" %":S.lever<0?"Bremse "+Math.round(-S.lever*100)+" %":"Fahrhebel 0 (Rollen)"+(S.slip?" · SCHLEUDERN":"");
  cabDraw(l,s,dl);
  lvm.position.z=-.85-S.lever*.15}
@@ -256,11 +293,11 @@ function loop(n){const dt=Math.min(.1,(n-last)/1000);last=n;
  if(S.started&&!S.paused&&!S.done){let r=dt*S.ts;while(r>0){const q=Math.min(.05,r);sim(q);r-=q}}
  HORN=Math.max(0,HORN-dt);snd();frame(dt);if(n-ht2>100){hud();ht2=n}requestAnimationFrame(loop)}
 function resize(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener("resize",resize);resize();
-$("go").onclick=()=>{const w=$("wx").value;WXs=w==="z"?WX[["k","k","r","s","n"][Math.floor(Math.random()*5)]]:WX[w];S.mass=+$("ms").value;S.started=true;$("ov").classList.add("hide");msg("Wetter: "+WXs[0]+" – "+WXs[3]+(WXs[0]==="Regen"||WXs[0]==="Schnee"?" · Scheibenwischer: Taste Q":""),"#6fd47a")};
-$("sl").oninput=e=>{S.lever=e.target.value/100};$("bd").onclick=toggleDoor;$("be").onclick=()=>S.started&&eb("Schnellbremsung");
+$("go").onclick=()=>{const w=$("wx").value;WXs=w==="z"?WX[["k","k","r","s","n"][Math.floor(Math.random()*5)]]:WX[w];S.mass=+$("ms").value;applyCfg();S.started=true;$("ov").classList.add("hide");msg("Wetter: "+WXs[0]+" – "+WXs[3]+(WXs[0]==="Regen"||WXs[0]==="Schnee"?" · Scheibenwischer: Taste Q":""),"#6fd47a")};
+$("sl").oninput=e=>{S.sifa=0;S.lever=e.target.value/100};$("bd").onclick=toggleDoor;$("be").onclick=()=>S.started&&eb("Schnellbremsung");
 $("bc").onclick=()=>camMode=1-camMode;$("bl").onclick=()=>{S.hl=(S.hl+1)%3};$("bp").onclick=()=>S.paused=!S.paused;$("bf").onclick=()=>S.ts=S.ts===1?4:1;
-addEventListener("keydown",e=>{const k=e.key.toLowerCase();
+addEventListener("keydown",e=>{const k=e.key.toLowerCase();S.sifa=0;
  if(k==="w"||k==="arrowup"){setLever(S.lever+.1);e.preventDefault()}else if(k==="s"||k==="arrowdown"){setLever(S.lever-.1);e.preventDefault()}else if(k===" "){setLever(0);e.preventDefault()}
- else if(k==="t")toggleDoor();else if(k==="x"&&S.started)eb("Schnellbremsung");else if(k==="c")camMode=1-camMode;else if(k==="l")S.hl=(S.hl+1)%3;else if(k==="k")S.cl=1-S.cl;else if(k==="n")alwaysDay=!alwaysDay;else if(k==="q")wiperT();else if(k==="h")HORN=.6;else if(k==="v")goFS();else if(k==="u")hudT();else if(k==="m"&&AC){AC.state==="running"?AC.suspend():AC.resume()}else if(k==="p")S.paused=!S.paused;else if(k==="f")S.ts=S.ts===1?4:1});
-$("bw").onclick=wiperT;$("bfs").onclick=()=>goFS();$("bu").onclick=hudT;$("bh").onclick=()=>HORN=.6;$("go").addEventListener("click",()=>{audioInit();goFS(true);try{navigator.wakeLock&&navigator.wakeLock.request("screen").catch(()=>{})}catch(e){}});document.addEventListener("visibilitychange",()=>{if(document.hidden&&S.started&&!S.done)S.paused=true});addEventListener("contextmenu",e=>e.preventDefault());requestAnimationFrame(loop);
+ else if(k==="t")toggleDoor();else if(k==="x"&&S.started)eb("Schnellbremsung");else if(k==="c")camMode=1-camMode;else if(k==="l")S.hl=(S.hl+1)%3;else if(k==="k")S.cl=1-S.cl;else if(k==="n"){LIGHT=LIGHT==="echt"?"tag":LIGHT==="tag"?"nacht":"echt";msg("Licht: "+LIGHT)}else if(k==="q")wiperT();else if(k==="h")HORN=.6;else if(k==="v")goFS();else if(k==="u")hudT();else if(k==="m")muteT();else if(k==="p")S.paused=!S.paused;else if(k==="f")S.ts=S.ts===1?4:1});
+$("bw").onclick=wiperT;$("bs").onclick=()=>{S.sifa=0};$("bfs").onclick=()=>goFS();$("bu").onclick=hudT;$("bh").onclick=()=>HORN=.6;$("go").addEventListener("click",()=>{audioInit();say("Guten Morgen. Regionalzug nach Selzthal über Kirchdorf und Windischgarsten. Nächster Halt: Traun.");goFS(true);try{navigator.wakeLock&&navigator.wakeLock.request("screen").catch(()=>{})}catch(e){}});document.addEventListener("visibilitychange",()=>{if(document.hidden&&S.started&&!S.done)S.paused=true});addEventListener("contextmenu",e=>e.preventDefault());requestAnimationFrame(loop);
 </script></body></html>
