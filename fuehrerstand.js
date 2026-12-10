@@ -40,7 +40,7 @@ for (const [t, ids, open] of [["Fahrt", "zt ri sz ab dl", 1], ["Fahrzeug", "fz m
   su.append(d);
 }
 const act = wl.querySelector(".act"); b.querySelectorAll("button").forEach(x => act.append(x));
-$("go").textContent = "Abfahrt in " + (REV ? "Selzthal" : "Linz Hbf");
+act.querySelector("#go").textContent = "Abfahrt in " + (REV ? "Selzthal" : "Linz Hbf"); // #go liegt hier noch im losgelösten Baum, $("go") wäre null
 const kd = document.createElement("details"); kd.className = "keys";
 kd.innerHTML = "<summary>Ablauf & Tastenbelegung</summary>"; if (ps[1]) kd.append(ps[1]); if (ps[2]) kd.append(ps[2]);
 wl.append(kd, $("log"), b.querySelector("small"));
@@ -175,4 +175,24 @@ windshield = function (dt, tun) {
   }
   wc.restore();
 };
+})();
+
+// ---------- Fehleranzeige, stimmige Auswahl, bessere Beschriftungen ----------
+(() => {
+"use strict";
+addEventListener("error", e => { try { msg("Fehler: " + e.message, "#ff6b62"); } catch (_) {} });
+const zt = $("zt"), fz = $("fz"), ms = $("ms"), sz = $("sz"), ab = $("ab"), GUT = "v1293";
+const rex = zt.querySelector("option[value=rex]"); if (rex) rex.textContent = "REX / Schnellzug (nur wichtige Bahnhöfe)";
+const lt = document.querySelector("select#lt"); if (lt) lt.options[0].textContent = "Echtzeit (Winter: dunkel bis ca. 7:40)";
+const upd = () => {
+  const gut = zt.value === "gut";
+  for (const o of ms.options) o.disabled = !gut && +o.value > 450;
+  if (ms.selectedOptions[0] && ms.selectedOptions[0].disabled) ms.value = "450";
+  if (!REV) for (const o of ab.options) o.disabled = sz.value === "reg" && +o.value > 15;
+  if (ab.selectedOptions[0] && ab.selectedOptions[0].disabled) ab.value = "0";
+};
+zt.addEventListener("change", () => { if (zt.value === "gut") fz.value = GUT; else if (fz.value === GUT) fz.value = "t1116"; upd(); });
+fz.addEventListener("change", () => { if (fz.value === GUT) zt.value = "gut"; else if (zt.value === "gut") zt.value = "reg"; upd(); });
+sz.addEventListener("change", upd);
+upd();
 })();
