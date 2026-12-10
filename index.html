@@ -19,12 +19,13 @@ select,#go{background:#232a35;color:#eef;border:1px solid #475163;border-radius:
 <div class="p" id="ct"><div id="lt">Fahrhebel 0</div><input type="range" id="sl" min="-100" max="100" value="0" step="5">
 <button id="bb">Stromabnehmer (B)</button><button id="bd">Türen (T)</button><button id="be">Notbremse (X)</button><button id="bc">Kamera (C)</button><button id="bl">Licht (L)</button><button id="bs">SIFA (Enter)</button><button id="bw">Wischer (Q)</button><button id="bh">Horn (H)</button><button id="bfs">Vollbild (V)</button><button id="bu">HUD (U)</button><button id="bp">Pause (P)</button><button id="bf">Zeitraffer (F)</button></div>
 <div id="toast"></div><div id="bfp" class="p hide" style="right:10px;top:110px;max-height:60vh;overflow:auto;font:12px monospace"></div><div id="fis" class="p" style="left:50%;transform:translateX(-50%);top:10px;padding:6px 14px;background:#c8102e;color:#fff;font:600 13px sans-serif;border-radius:6px;white-space:nowrap"></div><canvas id="gau" class="p" style="left:10px;top:120px;padding:0;width:340px;height:120px"></canvas><canvas id="band" class="p" style="right:10px;bottom:10px;padding:0;width:min(560px,calc(100% - 450px));min-width:260px;height:110px"></canvas>
-<div id="ov"><div class="b"><h1 style="margin:0">Pyhrnbahn 3D</h1><p>Linz Hbf → Selzthal · 104,2 km · echte ÖBB-Fahrzeuge · Abfahrt 06:04</p>
+<div id="ov"><div class="b"><h1 style="margin:0">Pyhrnbahn 3D</h1><p><span id="rt">Linz Hbf → Selzthal</span> · 104,2 km · echte ÖBB-Fahrzeuge · Abfahrt 06:04</p>
 <p>Halte in Traun, Neuhofen, Rohr-Bad Hall, Kremsmünster, Kirchdorf, Micheldorf, Klaus, Hinterstoder, Roßleithen, Windischgarsten, Spital am Pyhrn, Ardning und Selzthal. Im Haltebereich vor dem Bahnsteigende anhalten, <kbd>T</kbd> öffnen, 20 s warten, nach Fahrplan schließen und abfahren.</p>
 <p><kbd>W</kbd>/<kbd>S</kbd> Zugkraft/Bremse · <kbd>Leertaste</kbd> Rollen · <kbd>J</kbd> Buchfahrplan · <kbd>A</kbd> PZB-Wachsam · <kbd>B</kbd> Stromabnehmer/Hauptschalter · <kbd>T</kbd> Türen · <kbd>X</kbd> Notbremse · <kbd>C</kbd> Kamera · <kbd>L</kbd> Licht · <kbd>K</kbd> Kabinenlicht · <kbd>N</kbd> Tag/Nacht · <kbd>V</kbd> Vollbild · <kbd>H</kbd> Horn · <kbd>Q</kbd> Wischer · <kbd>U</kbd> Anzeigen aus/ein · <kbd>M</kbd> Ton · <kbd>P</kbd> Pause · <kbd>F</kbd> Zeitraffer</p>
 <div style="display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;margin:8px 0">
 <label>Zugart</label><select id="zt"><option value="reg">Regionalzug (alle Halte)</option><option value="rex">REX / InterRegio (nur Hauptbahnhöfe)</option><option value="gut">Güterzug (durch bis Selzthal)</option></select>
 <label>Fahrzeug</label><select id="fz"><option value="t1116" selected>ÖBB 1116 Taurus + Doppelstockwagen</option><option value="t1144">ÖBB 1144 + Schlierenwagen</option><option value="c4746">ÖBB 4746 Cityjet (Desiro ML)</option><option value="c4744">ÖBB 4744 Cityjet Doppeltraktion</option><option value="v1293">ÖBB 1293 Vectron + Güterwagen</option></select>
+<label>Richtung</label><select id="ri" onchange="location.hash=this.value;location.reload()"><option value="">Linz Hbf → Selzthal</option><option value="rueck">Selzthal → Linz Hbf (Gegenrichtung)</option></select>
 <label>Abschnitt</label><select id="ab"><option value="0" selected>Ganze Strecke ab Linz Hbf</option><option value="15">Ab Kirchdorf a.d. Krems</option><option value="19">Ab Hinterstoder (Gebirge)</option><option value="23">Ab Spital am Pyhrn (Bosrucktunnel)</option><option value="f">Freie Fahrt ohne Halte</option></select>
 <label>Jahreszeit</label><select id="js"><option value="so" selected>Sommer</option><option value="he">Herbst (Laub auf den Schienen)</option><option value="wi">Winter (verschneit)</option></select>
 <label>Störungen</label><select id="st"><option value="1" selected>Zufällig (Langsamfahrstellen, Wild, Türen)</option><option value="0">Aus</option></select>
@@ -53,6 +54,11 @@ const PROF=ST.filter(s=>s.alt!=null).map(s=>[s.km,s.alt]).concat([[91.938,708],[
 const LIM=[[0,60],[1.5,80],[3,100],[5,120],[28.6,120],[32.6,140],[49,100],[51.6,100],[54.6,80],[57.8,70],[60.6,90],[64,100],[82,80],[85,100],[90,80],[91.938,70],[96.704,80],[98.2,100],[101.8,70]];
 const DBL=[[0,12.5],[40.3,49.6],[90.3,91.94],[52.9,53.9],[67.35,68.35],[81.3,82.3]];
 const TU=[[58.894,59.416],[60.89,61.139],[61.487,61.593],[62.546,62.772],[82.528,82.982],[91.938,96.704]];
+const REV=location.hash==="#rueck",RV=m=>REV?KM*1000-m:m;
+if(REV){const r=ST.slice().reverse().map(x=>({...x,km:+(KM-x.km).toFixed(3),arr:x.halt?102-x.dep:x.arr,dep:x.halt?102-x.arr:x.dep}));ST.splice(0,ST.length,...r);
+ const P=PROF.map(q=>[+(KM-q[0]).toFixed(3),q[1]]).sort((a,b)=>a[0]-b[0]);PROF.splice(0,PROF.length,...P);
+ const L=LIM.map((q,i)=>[+(KM-(i+1<LIM.length?LIM[i+1][0]:KM)).toFixed(3),q[1]]).sort((a,b)=>a[0]-b[0]);L[0][0]=0;LIM.splice(0,LIM.length,...L);
+ for(const A of[DBL,TU])A.splice(0,A.length,...A.map(q=>[+(KM-q[1]).toFixed(3),+(KM-q[0]).toFixed(3)]).sort((a,b)=>a[0]-b[0]));document.title="Pyhrnbahn 3D – Selzthal → Linz Hbf"}
 const CS=5,CN=Math.ceil((KM*1000+800)/CS),CKa=new Float32Array(CN),CHa=new Float32Array(CN),CXa=new Float32Array(CN);
 const ipc=(A,m)=>{const f=(m+200)/CS,i=Math.max(0,Math.min(CN-2,Math.floor(f))),t=Math.max(0,Math.min(1,f-i));return A[i]+(A[i+1]-A[i])*t};
 const CV=m=>ipc(CXa,m),CA=m=>ipc(CHa,m),CK=m=>ipc(CKa,m);
@@ -165,7 +171,7 @@ inst(new THREE.CylinderGeometry(.05,.05,3.4,6),mat(0x555555),PX);
 const bd=PH.map(p=>[p[0],p[1]+1.15,p[2],p[3]]),lg=PH.map(p=>[p[0],p[1]+.4,p[2],p[3]]),hd=PH.map(p=>[p[0],p[1]+1.8,p[2],p[3]]);
 inst(new THREE.CylinderGeometry(.24,.27,.75,8),mat(0xffffff),bd,PH.map((p,i)=>pc[i%7]));inst(new THREE.CylinderGeometry(.19,.19,.8,8),mat(0x22252b),lg);inst(new THREE.SphereGeometry(.14,10,8),mat(0xe3c3a3),hd);
 // Signale
-const SG=[],BLK=[14.2,23.9,37,44.5,56.2,72,84];
+const SG=[],BLK=[14.2,23.9,37,44.5,56.2,72,84].map(k=>REV?+(KM-k).toFixed(2):k).sort((a,b)=>a-b);
 function sigMake(m,kind,i,main){const a=altAt(m/1000),g=new THREE.Group(),V=kind==="V";g.position.set(3.4,a,-m);box(.12,4.6,.12,0x333333,0,2.3,0,g);box(V?.9:.7,V?1.1:1.7,.3,0x111111,0,V?4.0:4.2,0,g);const L={};
 const lamp=(n,y,x=0)=>{const mm=new THREE.MeshBasicMaterial({color:0x222222}),q=new THREE.Mesh(new THREE.SphereGeometry(.17,10,8),mm);q.position.set(x,y,.17);g.add(q);L[n]=mm};
  if(V){lamp("a",3.75,-.22);lamp("b",4.25,.22)}else{lamp("r",4.75,0);lamp("g",4.25,0);lamp("y",3.75,0)}sc.add(g);const q={m,kind,i,L,main,r:null};SG.push(q);return q}
@@ -264,6 +270,17 @@ const cm=new THREE.MeshLambertMaterial({color:0x4a4d53,emissive:0x16171a}),cl2=n
 box(3.6,.12,3,cd,0,-1.25,-.2,cab);box(3.1,.8,.9,cm,0,-.8,-1.1,cab);box(3.14,.05,.94,cl2,0,-.4,-1.1,cab);
 box(3.5,.24,.25,cl2,0,1.0,-1.6,cab);box(.2,2.4,.2,cl2,-1.62,.1,-1.55,cab).rotation.z=-.12;box(.2,2.4,.2,cl2,1.62,.1,-1.55,cab).rotation.z=.12;
 box(.12,2.8,3.2,cm,-1.8,0,-.4,cab);box(.12,2.8,3.2,cm,1.8,0,-.4,cab);box(3.7,.1,3,cm,0,1.25,-.2,cab);
+// Kabinendetails: Sonnenblende, Fenstergummis, Pultkanten, Leuchtmelder, Führerbremsventil, Sitz, Funkgerät
+box(3.2,.3,.02,new THREE.MeshBasicMaterial({color:0x101418,transparent:true,opacity:.55}),0,.82,-1.5,cab);
+for(const x of[-1.75,1.75]){box(.04,1.3,.04,0x111111,x,.35,-.9,cab);box(.04,1.3,.04,0x111111,x,.35,.2,cab);box(.04,.04,1.1,0x111111,x,1,-.35,cab);box(.04,.04,1.1,0x111111,x,-.3,-.35,cab)}
+box(3.1,.06,.08,0x2a2c30,0,-.38,-1.58,cab);box(.5,.35,.12,0x24262a,-1.3,-.15,-1.45,cab);box(.42,.08,.02,0x204020,-1.3,-.08,-1.38,cab);
+const LMk={},lmM=(n,c,x)=>{const m=new THREE.MeshBasicMaterial({color:0x151515});const q=new THREE.Mesh(new THREE.CylinderGeometry(.028,.028,.02,12),m);q.position.set(x,-.36,-1.3);cab.add(q);LMk[n]=[m,c]};
+[["85",0x2a6cff,-1.45],["70",0x2a6cff,-1.37],["55",0x2a6cff,-1.29],["1000",0xffc400,-1.21],["500",0xff2a20,-1.13],["HS",0x30ff60,1.05],["SIFA",0xffffff,1.13],["TUER",0xffc400,1.21]].forEach(q=>lmM(...q));
+const fbv=new THREE.Group();fbv.position.set(1.5,-.36,-.95);cab.add(fbv);box(.14,.06,.14,0x333333,0,0,0,fbv);box(.04,.04,.24,0x9a1010,0,.04,-.1,fbv);box(.07,.07,.07,0x111111,0,.05,-.22,fbv);
+box(.9,.1,.8,0x2a3a5a,.2,-.95,.9,cab);box(.9,.9,.1,0x2a3a5a,.2,-.45,1.3,cab);
+function cabX(){if(!cab.visible)return;const on=(n,v)=>{const q=LMk[n];q[0].color.set(v?q[1]:0x151515)},bl=Math.floor(performance.now()/500)%2;
+ on("85",PZ&&PZ.f===1000&&(!PZ.rs||bl));on("70",false);on("55",PZ&&PZ.rs);on("1000",PZ&&PZ.f===1000&&!PZ.ack?bl:PZ&&PZ.f===1000);on("500",PZ&&PZ.f===500);on("HS",S.pwr===1||S.pwr===.5&&bl);on("SIFA",S.sifa>20&&bl);on("TUER",S.door);
+ fbv.rotation.y=-(5-AB.hl)/5*1.2}
 const wip=[-.6,.6].map(x=>{const g=new THREE.Group();g.position.set(x,-.36,-1.52);box(.03,.9,.02,0x0a0a0c,0,.45,0,g);cab.add(g);return g});
 function mkTex(w,h){const c=document.createElement("canvas");c.width=w;c.height=h;return[c.getContext("2d"),new THREE.CanvasTexture(c)]}
 const[dg,dt]=mkTex(512,512),[eg,et]=mkTex(512,256),[lmg,lmt]=mkTex(256,256);
@@ -384,7 +401,7 @@ function PZB(ox){for(const q of REDS){const red=q.r.until==null||S.t<q.r.until;
  else{if(kh>Math.max(45,65-20*dx/153)+1)return eb("Zwangsbremsung (PZB): 500-Hz-Prüfkurve überschritten"),PZ=null;if(dx>250)PZ=null}}
 // Eisenbahnkreuzungen mit Schranken, Blinklicht und Pfeiftafel
 const EK=[],ekOn=new THREE.MeshBasicMaterial({color:0xff2010}),ekOff=mat(0x401010);
-for(const km of[2.2,6,9.5,14.3,17.1,21,24.8,30,36.5,44,48.3,55.5,66.2,72,77.4,84.6,89.4,100.1]){if(inTun(km)||ST.some(s=>s.pl&&Math.abs(s.km-km)<.45))continue;
+for(const km of[2.2,6,9.5,14.3,17.1,21,24.8,30,36.5,44,48.3,55.5,66.2,72,77.4,84.6,89.4,100.1].map(k=>REV?KM-k:k)){if(inTun(km)||ST.some(s=>s.pl&&Math.abs(s.km-km)<.45))continue;
  const m=km*1000,a=altAt(km);box(80,.12,6,0x4a4d52,0,a+.18,-m);const arms=[],lights=[];
  for(const sd of[-1,1]){const pv=new THREE.Group();pv.position.set(sd*5,a+1,-m+sd*4);sc.add(pv);box(.35,1.1,.35,0xdddddd,0,-.4,0,pv);const ar=box(6.5,.15,.15,0xe8e8e8,-sd*3.25,0,0,pv);for(let i=0;i<4;i++)box(.8,.16,.16,0xc8102e,-sd*(.6+i*1.6),0,0,pv);arms.push([pv,sd]);
   const post=box(.15,3.2,.15,0x888888,sd*4,a+1.6,-m-sd*5);for(const dx of[-.3,.3]){const l=box(.25,.25,.1,ekOff,sd*4+dx,a+2.7,-m-sd*5+sd*.1);lights.push(l)}box(.9,.5,.06,0xffffff,sd*4,a+3.2,-m-sd*5+sd*.08)
@@ -407,20 +424,21 @@ try{const L=JSON.parse(localStorage.getItem("pyhrn-log")||"[]");if(L.length)$("l
 // ---------- Landmarken ----------
 {const L=(m,l)=>terr(m,l);
  // Stift Kremsmünster mit Mathematischem Turm
- {const m=32000,l=430,y=L(m,l);box(120,14,22,0xf1e3b8,l,y+7,-m);box(22,14,90,0xf1e3b8,l-50,y+7,-m+34);box(124,3,26,0x6e3b2a,l,y+15.5,-m);
+ {const m=RV(32000),l=430,y=L(m,l);box(120,14,22,0xf1e3b8,l,y+7,-m);box(22,14,90,0xf1e3b8,l-50,y+7,-m+34);box(124,3,26,0x6e3b2a,l,y+15.5,-m);
   for(const dx of[-12,12]){box(9,34,9,0xf4e8c4,l+dx,y+17,-m-14);const r=new THREE.Mesh(new THREE.ConeGeometry(5,10,8),mat(0x3d6b52));r.position.set(l+dx,y+39,-m-14);sc.add(r)}
   box(14,50,14,0xeadcb0,l+70,y+25,-m+20);box(16,4,16,0x6e3b2a,l+70,y+52,-m+20)}
  // Burg Altpernstein
- {const m=54600,l=-620,y=L(m,l);box(40,12,28,0xb9b2a4,l,y+6,-m);box(12,28,12,0xa9a294,l+14,y+14,-m);const r=new THREE.Mesh(new THREE.ConeGeometry(9,10,4),mat(0x5a3a2a));r.position.set(l+14,y+33,-m);r.rotation.y=.78;sc.add(r)}
+ {const m=RV(54600),l=-620,y=L(m,l);box(40,12,28,0xb9b2a4,l,y+6,-m);box(12,28,12,0xa9a294,l+14,y+14,-m);const r=new THREE.Mesh(new THREE.ConeGeometry(9,10,4),mat(0x5a3a2a));r.position.set(l+14,y+33,-m);r.rotation.y=.78;sc.add(r)}
  // Großer Priel (2515 m) und Spitzmauer
- for(const[m,l,h,r]of[[69500,-3200,1900,1500],[66500,-3900,1650,1200]]){const y=L(m,l)-50,mt=new THREE.Mesh(new THREE.ConeGeometry(r,h,9),mat(0x8c8a86));mt.position.set(l,y+h/2,-m);sc.add(mt);const sn=new THREE.Mesh(new THREE.ConeGeometry(r*.32,h*.32,9),mat(0xf2f4f6));sn.position.set(l,y+h*.84+2,-m);sc.add(sn)}}
+ for(const[m0,l,h,r]of[[69500,-3200,1900,1500],[66500,-3900,1650,1200]]){const m=RV(m0);const y=L(m,l)-50,mt=new THREE.Mesh(new THREE.ConeGeometry(r,h,9),mat(0x8c8a86));mt.position.set(l,y+h/2,-m);sc.add(mt);const sn=new THREE.Mesh(new THREE.ConeGeometry(r*.32,h*.32,9),mat(0xf2f4f6));sn.position.set(l,y+h*.84+2,-m);sc.add(sn)}}
 // ÖBB-Gong vor Ansagen + Fahrgastinfo
 const _say=say;say=function(x){if(AC&&!MUTE){beep(659,.35,.05);beep(523,.35,.05,.35);beep(392,.6,.05,.7)}setTimeout(()=>_say(x),1200)};
 function fis(){const st=ST[S.ns];if(!st)return;$("fis").textContent="ÖBB · Nächster Halt: "+st.n+(st.halt?" · an "+clk(st.arr*60):"")+" · "+Math.round(S.v*3.6)+" km/h · "+clk(S.t)}
+if(REV){$("ri").value="rueck";$("rt").textContent="Selzthal → Linz Hbf";for(const o of $("ab").options)if(+o.value>0){o.value=ST.length-1-+o.value}}
 // ---------- Abschnitte, Jahreszeit, Störungen, Zugfunk, Buchfahrplan ----------
 let STOR=1,DEER=null;
 function funk(t){msg("📻 "+t,"#9fd0ff");say(t)}
-function START2(){STOR=+$("st").value;const ab=$("ab").value;
+function START2(){if(REV)msg("Gegenrichtung: Selzthal → Linz Hbf · Talfahrt durch den Bosrucktunnel","#9fd0ff");STOR=+$("st").value;const ab=$("ab").value;
  if(ab==="f")ST.forEach((x,i)=>{if(i<ST.length-1)x.halt=false});
  else if(+ab>0){const st=ST[+ab];S.x=st.km*1000-5;S.t+=st.dep*60;S.ns=nextHalt(+ab+1);EK.forEach(e=>{if(e.m<S.x)e.done=1})}
  S.ns=nextHalt(S.ns);
@@ -466,7 +484,7 @@ for(const s of ST){if(!s.halt)continue;const m=s.km*1000,a=altAt(s.km),big=/Kirc
 function REAL(dt){if(S.started&&!S.paused&&dt>0){if(S.pwr===undefined){S.pwr=0;setTimeout(()=>msg("Aufrüsten: Taste B hebt den Stromabnehmer, dann Hauptschalter ein","#f0b24a"),2500)}
  const al=(S.v-pv)/dt,jk=(al-pa)/dt;pv=S.v;pa=al;if(S.v>.5&&Math.abs(jk)>1.6&&!S.eb)SC.jk+=dt;
  if(S.v*3.6>limAt(S.x/1000)+5||S.l40&&S.x<S.l40&&S.v*3.6>45)SC.os+=dt;if(Math.abs(S.v*S.v*CK(S.x)-9.81*CANT(S.x))>1)SC.lat+=dt;
- if(S.t-bandT>.25||S.t<bandT){bandT=S.t;band()}}if(S.started){ekUpdate();gauges();wild(dt);fis()}const d=clamp(sun.intensity,0,1);
+ if(S.t-bandT>.25||S.t<bandT){bandT=S.t;band()}}if(S.started){ekUpdate();gauges();wild(dt);fis();cabX()}const d=clamp(sun.intensity,0,1);
  skyU.top.value.copy(sky).multiplyScalar(.72).lerp(new THREE.Color(0x2a5fb0),.35*d*(WXs[0]==="klar"?1:.2));
  skyU.hor.value.copy(sky).lerp(new THREE.Color(0xffffff),.25*d);skyU.sd.value.copy(sun.position);skyU.si.value=WXs[0]==="klar"?d:0;
  skyM.position.copy(cam.getWorldPosition(new THREE.Vector3()));
