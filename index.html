@@ -595,4 +595,5 @@ $("bw").onclick=wiperT;$("bs").onclick=()=>{S.sifa=0};$("bfs").onclick=()=>goFS(
 {const b=$("bsa"),on=e=>{e.preventDefault();if(S.started){SAND.on=true;msg(SAND.v>0?"Sanden":"Sandvorrat leer!",SAND.v>0?"#f0b24a":"#ff6b62")}},off=()=>SAND.on=false;b.addEventListener("pointerdown",on);b.addEventListener("pointerup",off);b.addEventListener("pointerleave",off);b.addEventListener("pointercancel",off)}$("go").addEventListener("click",()=>{audioInit();if(AC&&AC.state==="suspended")AC.resume();say("Guten Morgen. Regionalzug nach Selzthal über Kirchdorf und Windischgarsten. Nächster Halt: Traun.");goFS(true);try{navigator.wakeLock&&navigator.wakeLock.request("screen").catch(()=>{})}catch(e){}});document.addEventListener("visibilitychange",()=>{if(document.hidden&&S.started&&!S.done)S.paused=true});addEventListener("contextmenu",e=>e.preventDefault());bendWorld();requestAnimationFrame(loop);
 </script>
 <script src="fuehrerstand.js"></script>
+<script src="fahrzeug4030.js"></script>
 </body></html>
