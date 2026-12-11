@@ -1,6 +1,8 @@
 <!DOCTYPE html>
 <html lang="de"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="icon" type="image/svg+xml" href="logo.svg">
+<meta property="og:image" content="logo.svg">
 <title>Pyhrnbahn 3D – Linz Hbf → Selzthal</title>
 <meta name="claude:search" content="3D-Führerstandssimulator der Pyhrnbahn von Linz nach Selzthal im Browser. Man fährt einen Taurus mit Fahrhebel, PZB, Sifa, Fahrplan und Wetter durch Alpenlandschaft und Tunnel. Ähnlich wie Train Simulator oder Zusi.">
 <style>
@@ -31,11 +33,11 @@ select,#go{background:#232a35;color:#eef;border:1px solid #475163;border-radius:
 <div class="p" id="sp"><span id="lim">60</span><span id="v">0</span> <small>km/h</small><br><small id="gr"></small></div>
 <div class="p" id="ck">06:04:00</div><div class="p" id="nx"></div>
 <div class="p" id="ct"><div id="lt">Fahrhebel 0</div><input type="range" id="sl" min="-100" max="100" value="0" step="5">
-<button id="bb">Stromabnehmer (B)</button><button id="bd">Türen (T)</button><button id="be">Notbremse (X)</button><button id="bc">Kamera (C)</button><button id="bl">Licht (L)</button><button id="bs">SIFA (Enter)</button><button id="bw">Wischer (Q)</button><button id="bh">Horn (H)</button><button id="bpz">PZB (A)</button><button id="bsa">Sand (Y)</button><button id="bj">Fahrplan (J)</button><button id="bfs">Vollbild (V)</button><button id="bu">HUD (U)</button><button id="bp">Pause (P)</button><button id="bf">Zeitraffer (F)</button></div>
+<button id="bb">Stromabnehmer (B)</button><button id="bd">Türen zu (T)</button><button id="bdl">◀ Türen links (1)</button><button id="bdr">Türen rechts (2) ▶</button><button id="be">Notbremse (X)</button><button id="bc">Kamera (C)</button><button id="bl">Licht (L)</button><button id="bs">SIFA (Enter)</button><button id="bw">Wischer (Q)</button><button id="bh">Horn (H)</button><button id="bpz">PZB (A)</button><button id="bsa">Sand (Y)</button><button id="bj">Fahrplan (J)</button><button id="bfs">Vollbild (V)</button><button id="bu">HUD (U)</button><button id="bp">Pause (P)</button><button id="bf">Zeitraffer (F)</button></div>
 <div id="toast"></div><div id="bfp" class="p hide" style="right:10px;top:110px;max-height:60vh;overflow:auto;font:12px monospace"></div><div id="fis" class="p" style="left:50%;transform:translateX(-50%);top:10px;padding:6px 14px;background:#c8102e;color:#fff;font:600 13px sans-serif;border-radius:6px;white-space:nowrap"></div><canvas id="gau" class="p" style="left:10px;top:120px;padding:0;width:340px;height:120px"></canvas><canvas id="band" class="p" style="right:10px;bottom:10px;padding:0;width:min(560px,calc(100% - 450px));min-width:260px;height:110px"></canvas>
 <div id="ov"><div class="b"><h1 style="margin:0">Pyhrnbahn 3D</h1><p><span id="rt">Linz Hbf → Selzthal</span> · 104,2 km · echte ÖBB-Fahrzeuge · Abfahrt 06:04</p>
-<p>Halte in Traun, Neuhofen, Rohr-Bad Hall, Kremsmünster, Kirchdorf, Micheldorf, Klaus, Hinterstoder, Roßleithen, Windischgarsten, Spital am Pyhrn, Ardning und Selzthal. Im Haltebereich vor dem Bahnsteigende anhalten, <kbd>T</kbd> öffnen, 20 s warten, nach Fahrplan schließen und abfahren.</p>
-<p><kbd>W</kbd>/<kbd>S</kbd> Zugkraft/Bremse · <kbd>Leertaste</kbd> Rollen · <kbd>Y</kbd> Sanden (halten) · <kbd>J</kbd> Buchfahrplan · <kbd>A</kbd> PZB-Wachsam · <kbd>B</kbd> Stromabnehmer/Hauptschalter · <kbd>T</kbd> Türen · <kbd>X</kbd> Notbremse · <kbd>C</kbd> Kamera · <kbd>L</kbd> Licht · <kbd>K</kbd> Kabinenlicht · <kbd>N</kbd> Tag/Nacht · <kbd>V</kbd> Vollbild · <kbd>H</kbd> Horn · <kbd>Q</kbd> Wischer · <kbd>U</kbd> Anzeigen aus/ein · <kbd>M</kbd> Ton · <kbd>P</kbd> Pause · <kbd>F</kbd> Zeitraffer</p>
+<p>Halte in Traun, Neuhofen, Rohr-Bad Hall, Kremsmünster, Kirchdorf, Micheldorf, Klaus, Hinterstoder, Roßleithen, Windischgarsten, Spital am Pyhrn, Ardning und Selzthal. Im Haltebereich vor dem Bahnsteigende anhalten, Türen auf der Bahnsteigseite öffnen (<kbd>1</kbd> links, <kbd>2</kbd> rechts), 20 s warten, nach Fahrplan schließen und abfahren.</p>
+<p><kbd>W</kbd>/<kbd>S</kbd> Zugkraft/Bremse · <kbd>Leertaste</kbd> Rollen · <kbd>Y</kbd> Sanden (halten) · <kbd>J</kbd> Buchfahrplan · <kbd>A</kbd> PZB-Wachsam · <kbd>B</kbd> Stromabnehmer/Hauptschalter · <kbd>1</kbd>/<kbd>2</kbd> Türen links/rechts öffnen · <kbd>T</kbd> Türen schließen · <kbd>X</kbd> Notbremse · <kbd>C</kbd> Kamera · <kbd>L</kbd> Licht · <kbd>K</kbd> Kabinenlicht · <kbd>N</kbd> Tag/Nacht · <kbd>V</kbd> Vollbild · <kbd>H</kbd> Horn · <kbd>Q</kbd> Wischer · <kbd>U</kbd> Anzeigen aus/ein · <kbd>M</kbd> Ton · <kbd>P</kbd> Pause · <kbd>F</kbd> Zeitraffer</p>
 <div style="display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;margin:8px 0">
 <label>Zugart</label><select id="zt"><option value="reg">Regionalzug (alle Halte)</option><option value="rex">REX / InterRegio (nur Hauptbahnhöfe)</option><option value="gut">Güterzug (durch bis Selzthal)</option></select>
 <label>Fahrzeug</label><select id="fz"><option value="t1116" selected>ÖBB 1116 Taurus + Doppelstockwagen</option><option value="t1144">ÖBB 1144 + Schlierenwagen</option><option value="c4746">ÖBB 4746 Cityjet (Desiro ML)</option><option value="c4744">ÖBB 4744 Cityjet Doppeltraktion</option><option value="v1293">ÖBB 1293 Vectron + Güterwagen</option></select>
@@ -77,12 +79,16 @@ if(REV){const r=ST.slice().reverse().map(x=>({...x,km:+(KM-x.km).toFixed(3),arr:
  const P=PROF.map(q=>[+(KM-q[0]).toFixed(3),q[1]]).sort((a,b)=>a[0]-b[0]);PROF.splice(0,PROF.length,...P);
  const L=LIM.map((q,i)=>[+(KM-(i+1<LIM.length?LIM[i+1][0]:KM)).toFixed(3),q[1]]).sort((a,b)=>a[0]-b[0]);L[0][0]=0;LIM.splice(0,LIM.length,...L);
  for(const A of[DBL,TU])A.splice(0,A.length,...A.map(q=>[+(KM-q[1]).toFixed(3),+(KM-q[0]).toFixed(3)]).sort((a,b)=>a[0]-b[0]));document.title="Pyhrnbahn 3D – Selzthal → Linz Hbf"}
+const XSD=[[52.9,53.9],[67.35,68.35],[81.3,82.3]].map(d=>REV?[+(KM-d[1]).toFixed(3),+(KM-d[0]).toFixed(3)]:d).sort((a,b)=>a[0]-b[0]),PLOOP=[true,false,true];
+const PLAT=m=>{for(let j=0;j<XSD.length;j++)if(PLOOP[j]&&m>XSD[j][0]*1000&&m<XSD[j][1]*1000)return loopLat(XSD[j][0]*1000,XSD[j][1]*1000,m);return 0};
+const platSide=i=>{const k=ST[i].km;for(let j=0;j<XSD.length;j++)if(PLOOP[j]&&k>XSD[j][0]&&k<XSD[j][1])return -1;return 1};
+const PSTR=i=>platSide(i)<0?"◀ Gleis 2 · Bahnsteig LINKS (Türen links: 1)":"Gleis 1 · Bahnsteig RECHTS ▶ (Türen rechts: 2)";
 const CS=5,CN=Math.ceil((KM*1000+800)/CS),CKa=new Float32Array(CN),CHa=new Float32Array(CN),CXa=new Float32Array(CN);
 const ipc=(A,m)=>{const f=(m+200)/CS,i=Math.max(0,Math.min(CN-2,Math.floor(f))),t=Math.max(0,Math.min(1,f-i));return A[i]+(A[i+1]-A[i])*t};
 const CV=m=>ipc(CXa,m),CA=m=>ipc(CHa,m),CK=m=>ipc(CKa,m);
 const altAt=k=>{k=clamp(k,0,KM);for(let i=1;i<PROF.length;i++)if(k<=PROF[i][0]){const a=PROF[i-1],b=PROF[i];return a[1]+(b[1]-a[1])*(k-a[0])/(b[0]-a[0])}return PROF[PROF.length-1][1]};
 const grade=k=>(altAt(k+.3)-altAt(k-.3))/.6;
-const limAt=k=>{let l=60;for(const e of LIM)if(k>=e[0])l=e[1];for(const s of ST)if(s.pl&&Math.abs(k-s.km)<.4)l=Math.min(l,s.halt?70:90);return l};
+const limAt=k=>{let l=60;for(const e of LIM)if(k>=e[0])l=e[1];for(const s of ST)if(s.pl&&Math.abs(k-s.km)<.4)l=Math.min(l,s.halt?70:90);XSD.forEach((d,j)=>{if(PLOOP[j]&&k>d[0]-.02&&k<d[1]+.02)l=Math.min(l,60)});return l};
 const inTun=k=>TU.some(t=>k>t[0]&&k<t[1]);
 const CANT=m=>{const k=CK(m);if(Math.abs(k)<1e-5)return 0;const V=limAt(m/1000);return Math.sign(k)*Math.min(150,11.8*V*V*Math.abs(k))/1500};
 const CRES=()=>{const k=Math.abs(CK(S.x-60));if(k<2e-4)return 0;const R=1/k;return R<300?500/(R-30):650/(R-55)};
@@ -166,7 +172,7 @@ for(const s of ST){if(!s.pl)continue;const m=s.km*1000,a=altAt(s.km),L=s.halt?21
   box(5,.15,L*.5,0x7b7f86,4.4,a+3.9,-(m-L*.3));for(let q=m-L*.55;q<m-L*.05;q+=12)PX.push([6.6,a+2.2,-q]);
   const b=box(w*.4,5,w,0xeadfc3,17,a+2.5,-(m-90));const r=new THREE.Mesh(new THREE.ConeGeometry(1,1,4),mat(0x8a3b2e));r.rotation.y=Math.PI/4;r.scale.set(w*.4*.85,3.2,w*.75);r.position.set(17,a+6.6,-(m-90));sc.add(r);
   const sg=new THREE.Mesh(new THREE.PlaneGeometry(6,1.1),new THREE.MeshBasicMaterial({map:signTex(s.n)}));sg.position.set(6.4,a+2.6,-(m-80));sg.rotation.y=-Math.PI/2;sc.add(sg);
-  box(.06,2.1,.06,0x444444,6.4,a+1.6,-(m-80));
+  box(.06,2.1,.06,0x444444,6.4,a+1.6,-(m-80));{const g1=new THREE.Mesh(new THREE.PlaneGeometry(3,.56),new THREE.MeshBasicMaterial({map:signTex("Gleis 1")}));g1.position.set(6.4,a+3.3,-(m-125));g1.rotation.y=-Math.PI/2;sc.add(g1);box(.06,3.3,.06,0x444444,6.4,a+1.65,-(m-125))}
   const np=big?20:10;for(let i=0;i<np;i++){const q=m-30-hs(i,s.km)*(L-50),l=2.8+hs(i,s.km+1)*2.8;PH.push([l,a+.55,-q,hs(i,s.km+2)*6.28])}}}
 // Zweite Gleise, Kreuzungsstellen mit Weichen
 function smo(u){u=clamp(u,0,1);return u*u*(3-2*u)}
@@ -175,12 +181,12 @@ function strip(ma,mb,cf,w,dy,color,rough){const st=5,n=Math.ceil((mb-ma)/st)+1,p
  for(let i=0;i<n;i++){const m=Math.min(mb,ma+i*st),c=cf(m),y=altAt(m/1000)+dy;p.set([c-w/2,y,-m,c+w/2,y,-m],i*6);if(i<n-1){const b=i*2;ix.push(b,b+1,b+2,b+1,b+3,b+2)}}
  const g=new THREE.BufferGeometry();g.setAttribute("position",new THREE.BufferAttribute(p,3));g.setIndex(ix);g.computeVertexNormals();
  sc.add(new THREE.Mesh(g,new THREE.MeshStandardMaterial({color,roughness:rough||.9,metalness:rough!==undefined&&rough<.5?.8:0,side:THREE.DoubleSide})))}
-const XSD=[[52.9,53.9],[67.35,68.35],[81.3,82.3]],WL=new THREE.MeshBasicMaterial({color:0x70ff90});
+const WL=new THREE.MeshBasicMaterial({color:0x70ff90}),WLY=new THREE.MeshBasicMaterial({color:0xffc400});
 for(const d of DBL){const a=d[0]*1000,b=d[1]*1000,cf=m=>loopLat(a,b,m);
  strip(a,b,cf,3.4,-.01,0x8a8478);strip(a,b,cf,2.6,.14,0x4a443d);strip(a,b,m=>cf(m)-.7175,.12,.22,0xc9cdd4,.35);strip(a,b,m=>cf(m)+.7175,.12,.22,0xc9cdd4,.35);
- for(const mm of[a+16,b-16]){const y=altAt(mm/1000);box(.3,.16,1.4,0x4a4e55,-.72,y+.24,-mm);box(.3,.25,.5,0x2f343b,-1.9,y+.2,-(mm+(mm<a+100?-6:6)));box(.08,.8,.08,0x333333,-2.6,y+.4,-(mm+(mm<a+100?-8:8)));box(.28,.28,.1,WL,-2.6,y+.9,-(mm+(mm<a+100?-8:8)))}}
+ for(const mm of[a+16,b-16]){const y=altAt(mm/1000);box(.3,.16,1.4,0x4a4e55,-.72,y+.24,-mm);box(.3,.25,.5,0x2f343b,-1.9,y+.2,-(mm+(mm<a+100?-6:6)));box(.08,.8,.08,0x333333,-2.6,y+.4,-(mm+(mm<a+100?-8:8)));box(.28,.28,.1,(XSD.some((x,j)=>PLOOP[j]&&Math.abs(x[0]-d[0])<1e-6)?WLY:WL),-2.6,y+.9,-(mm+(mm<a+100?-8:8)))}}
 for(const d of XSD){const q=ST.find(x=>x.pl&&x.km>d[0]&&x.km<d[1]),m=q.km*1000,a=altAt(q.km);
- box(4.4,.55,210,0xaeb0b3,-8.6,a+.275,-(m-95));box(.4,.04,210,0xe8d44d,-6.6,a+.57,-(m-95));for(let z=m-190;z<m;z+=40)PL.push([-6.8,a+2.8,-z]);
+ box(4.4,.55,210,0xaeb0b3,-8.6,a+.275,-(m-95));box(.4,.04,210,0xe8d44d,-6.6,a+.57,-(m-95));{const g2=new THREE.Mesh(new THREE.PlaneGeometry(3,.56),new THREE.MeshBasicMaterial({map:signTex("Gleis 2")}));g2.position.set(-6.4,a+3.3,-(m-125));g2.rotation.y=Math.PI/2;sc.add(g2);box(.06,3.3,.06,0x444444,-6.4,a+1.65,-(m-125))}for(let z=m-190;z<m;z+=40)PL.push([-6.8,a+2.8,-z]);
  for(let i=0;i<7;i++)PH.push([-7-hs(i,q.km)*3,a+.55,-(m-170+hs(i,q.km+3)*150),hs(i,q.km+2)*6.28])}
 const pc=[0x3b4a6b,0x7a3b3b,0x3f5f48,0x6b5a3b,0x8a8a8a,0x2a2a2a,0xb0a070];
 inst(new THREE.CylinderGeometry(.04,.05,5.6,6),mat(0x555555),PL.map(p=>[p[0],p[1]-.1,p[2]]));
@@ -227,11 +233,11 @@ function applyCfg(){const v=i=>$(i).value;LIGHT=v("lt");const z=+v("sg");CFG_PZB
  CFG_OPP=+v("op");const zt=v("zt");buildTrain(zt);const keep=zt==="rex"?/Traun|Kremsm|Kirchdorf|Micheldorf|Klaus|Windisch|Spital|Selzthal/:zt==="gut"?/Selzthal/:null;
  if(keep)ST.forEach(x=>{if(x.halt&&!keep.test(x.n))x.halt=false});S.ns=nextHalt(1);if(zt==="gut"&&S.mass===450)S.mass=900;applyVeh();mkOpp()}
 function oppPos(o){const t=S.t,ps=ST[o.i].km*1000-195,a=.6,v0=22,db=v0*v0/(2*a),tb=o.tA-v0/a;if(o.tl!=null&&t>o.tl){const d=t-o.tl;return d<44?ps-.25*d*d:ps-484-22*(d-44)}return t<tb?ps+db+v0*(tb-t):t<o.tA?ps+.5*a*(o.tA-t)*(o.tA-t):ps}
-function mkOpp(){OPPS.forEach(o=>o.tr.cars.forEach(c=>sc.remove(c.g)));OPPS=[];if(!CFG_OPP)return;XSD.forEach(d=>{const i=ST.findIndex(q=>q.pl&&q.km>d[0]&&q.km<d[1]),q=ST[i],a=d[0]*1000,b=d[1]*1000,ty=OPK[Math.floor(Math.random()*4)];OPPS.push({i,ty,tr:mkTrain(ty),tl:null,lf:m=>loopLat(a,b,m),tA:q.halt?q.dep*60-40+(CFG_OPP===2?Math.floor(Math.random()*260)-20:0):q.arr*60-170})})}
+function mkOpp(){OPPS.forEach(o=>o.tr.cars.forEach(c=>sc.remove(c.g)));OPPS=[];if(!CFG_OPP)return;XSD.forEach((d,j)=>{const i=ST.findIndex(q=>q.pl&&q.km>d[0]&&q.km<d[1]),q=ST[i],a=d[0]*1000,b=d[1]*1000,ty=OPK[Math.floor(Math.random()*4)];OPPS.push({i,ty,tr:mkTrain(ty),tl:null,lf:PLOOP[j]?(()=>0):(m=>loopLat(a,b,m)),tA:q.halt?q.dep*60-40+(CFG_OPP===2?Math.floor(Math.random()*260)-20:0):q.arr*60-170})})}
 // Ton: Taurus 1116 (Umrichter in Stufen, Trafo 33,4 Hz, Lüfter, Kompressor, Makrofon, Tunnelhall)
 let AC,AN={},HORN=0,CKX=0,BPp=0,MUTE=false,BUS,WET;
 function audioInit(){try{AC=new(window.AudioContext||window.webkitAudioContext)();const nb=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
- BUS=AC.createGain();BUS.gain.value=VOL;BUS.connect(AC.destination);const ir=AC.createBuffer(2,AC.sampleRate*2.5,AC.sampleRate);for(let c=0;c<2;c++){const x=ir.getChannelData(c);for(let i=0;i<x.length;i++)x[i]=(Math.random()*2-1)*Math.pow(1-i/x.length,2.5)}
+ BUS=AC.createGain();BUS.gain.value=Math.min(1.5,VOL*1.8);BUS.connect(AC.destination);const ir=AC.createBuffer(2,AC.sampleRate*2.5,AC.sampleRate);for(let c=0;c<2;c++){const x=ir.getChannelData(c);for(let i=0;i<x.length;i++)x[i]=(Math.random()*2-1)*Math.pow(1-i/x.length,2.5)}
  const cv=AC.createConvolver();cv.buffer=ir;WET=AC.createGain();WET.gain.value=0;BUS.connect(cv);cv.connect(WET);WET.connect(AC.destination);
  const osc=(ty,f,lp)=>{const o=AC.createOscillator();o.type=ty;o.frequency.value=f;const g=AC.createGain();g.gain.value=0;let n=o;if(lp){const l=AC.createBiquadFilter();l.type="lowpass";l.frequency.value=lp;o.connect(l);n=l}n.connect(g);g.connect(BUS);o.start();return[o,g]};
  const noi=(ty,f)=>{const q=AC.createBufferSource();q.buffer=nb;q.loop=true;const fl=AC.createBiquadFilter();fl.type=ty;fl.frequency.value=f;const g=AC.createGain();g.gain.value=0;q.connect(fl);fl.connect(g);g.connect(BUS);q.start();return[fl,g]};
@@ -331,10 +337,10 @@ function init(){S={sifa:0,x:-5,v:0,lever:0,t:0,door:false,eb:false,ns:nextHalt(1
 function msg(t,c){const e=$("toast");e.textContent=t;e.style.borderColor=c||"#6b7686";e.classList.add("s");clearTimeout(msg.h);msg.h=setTimeout(()=>e.classList.remove("s"),4000)}
 function setLever(v){S.sifa=0;S.lever=clamp(Math.round(v*20)/20,-1,1);$("sl").value=S.lever*100}
 function eb(w){if(S.eb)return;S.eb=true;SC.eb++;setLever(0);msg(w,"#ff6b62")}
-function toggleDoor(){if(S.done||!S.started)return;const s=ST[S.ns],tg=s.km*1000;
+function toggleDoor(sd){if(S.done||!S.started)return;const s=ST[S.ns],tg=s.km*1000;
  if(S.door){if(S.dwell<DW)return msg("Fahrgastwechsel läuft noch ("+Math.ceil(DW-S.dwell)+" s)","#f0b24a");if(S.t<s.dep*60-3)return msg("Abfahrt erst um "+clk(s.dep*60),"#f0b24a");if(OPPS.some(o=>o.i===S.ns&&S.t<o.tA+6))return msg("Zugkreuzung: Gegenzug noch nicht eingefahren – Abfahrt gesperrt","#f0b24a");if(STOR&&S.bk!==S.ns&&Math.random()<.22){S.bk=S.ns;S.blk=1;msg("Ein Fahrgast hält die Tür auf – bitte warten","#f0b24a");say("Bitte die Türen freigeben.");setTimeout(()=>{S.blk=0;msg("Türen frei – erneut T drücken","#6fd47a")},7000);return}if(S.blk)return msg("Tür noch blockiert","#ff6b62");S.door=false;S.ns=nextHalt(S.ns+1);say("Zug fährt ab.");for(let q=0;q<4;q++)beep(q%2?1000:1250,.12,.05,q*.14);return msg("Türen geschlossen – Abfahrt frei","#6fd47a")}
  if(S.v>.1)return msg("Türen nur im Stillstand","#ff6b62");if(S.x<tg-130||S.x>tg+15)return msg(S.x<tg-130?"Noch "+Math.round(tg-130-S.x)+" m bis in den Haltebereich":"Haltebereich überfahren","#ff6b62");
- S.door=true;S.dwell=0;setLever(0);say(s.n+(S.ns===ST.length-1?". Endstation, bitte alle aussteigen.":". Bitte Türen beachten."));beep(1400,.15,.06);beep(1400,.15,.06,.25);const d=S.t-s.arr*60;msg(s.n+": "+(d>30?"Verspätung "+fmt(d):d<-30?"zu früh "+fmt(d):"pünktlich"),"#6fd47a");
+ if(sd!==-1&&sd!==1)return msg("Türseite wählen: 1 = links, 2 = rechts · "+PSTR(S.ns),"#f0b24a");if(sd!==platSide(S.ns)){SC.wd=(SC.wd||0)+1;say("Achtung, Türen auf der falschen Seite.");return msg("Falsche Türseite! Bahnsteig ist "+(platSide(S.ns)<0?"LINKS":"RECHTS")+" – Türen bleiben zu","#ff6b62")}S.door=true;S.dwell=0;setLever(0);say(s.n+(S.ns===ST.length-1?". Endstation, bitte alle aussteigen.":". Bitte Türen beachten."));beep(1400,.15,.06);beep(1400,.15,.06,.25);const d=S.t-s.arr*60;msg(s.n+": "+(d>30?"Verspätung "+fmt(d):d<-30?"zu früh "+fmt(d):"pünktlich"),"#6fd47a");
  SC.wild=SC.wild||0;board(tg);SC.stop.push(Math.abs(S.x-(tg-5)));SC.del.push(Math.abs(d));msg2("Haltegenauigkeit: "+Math.round(Math.abs(S.x-(tg-5)))+" m");
  if(S.ns===END){S.done=true;$("ov").classList.remove("hide");$("ov").innerHTML='<div class="b"><h1>'+s.n+' erreicht</h1><p>Fahrzeit '+Math.floor(S.t/60)+' min · Abweichung '+fmt(d)+'</p>'+REPORT()+'<button id="go" onclick="location.reload()">Nochmal fahren</button></div>'}}
 function sim(dt){const m=S.mass*1e3,km=S.x/1000,lim=limAt(km)/3.6,gr=grade(km),lv=S.lever;let Ft=0,bt=0;
@@ -364,12 +370,12 @@ function frame(dt){const km=S.x/1000,a=altAt(km),tmin=T0+S.t/60,tun=inTun(km)||i
  // Niederschlag
  wip.forEach(w=>w.visible=false);const wx=WXs[0],pr=wx==="Regen"||wx==="Schnee"&&!tun;pts.visible=(wx==="Regen"||wx==="Schnee")&&!tun;if(pts.visible){const sn=wx==="Schnee",fall=sn?2.2:18;pts.material.size=sn?.13:.05;pts.material.color.set(sn?0xffffff:0xaec4e0);const p=pg.attributes.position.array;
   for(let i=0;i<PN;i++){p[i*3+1]-=fall*dt;p[i*3+2]+=S.v*dt;if(p[i*3+1]<-8)p[i*3+1]=17;if(p[i*3+2]>30){p[i*3+2]-=60}}pg.attributes.position.needsUpdate=true;cam.getWorldPosition(pts.position)}
- place(MY,S.x,1,ZL,train.visible);for(const o of OPPS)place(o.tr,oppPos(o),-1,o.lf,true);sigUpdate();REAL(dt);R.render(sc,cam);windshield(dt,tun)}
+ place(MY,S.x,1,PLAT,train.visible);for(const o of OPPS)place(o.tr,oppPos(o),-1,o.lf,true);sigUpdate();REAL(dt);R.render(sc,cam);windshield(dt,tun)}
 function hud(){const km=S.x/1000,l=limAt(km),s=ST[S.ns],tg=s.km*1000,dl=S.t-(()=>{let pk=0,pt=0;for(const h of ST.filter(x=>x.halt)){if(km<=h.km)return pt+(h.arr*60-pt)*(km-pk)/Math.max(h.km-pk,1e-6);pk=h.km;pt=h.dep*60}return pt})();
  $("v").textContent=Math.round(S.v*3.6);$("v").style.color=S.v*3.6>l+3?"#ff6b62":"";$("lim").textContent=l;$("gr").textContent=(grade(km)>=0?"Steigung ":"Gefälle ")+Math.abs(grade(km)).toFixed(1)+" ‰ · "+Math.round(altAt(km))+" m"+(Math.abs(CK(S.x))>1/3000?" · Bogen R "+Math.round(1/Math.abs(CK(S.x)))+" m":"");
  const q=Math.floor(T0*60+S.t),p2=n=>String(n).padStart(2,"0");$("ck").textContent=p2(Math.floor(q/3600)%24)+":"+p2(Math.floor(q/60)%60)+":"+p2(q%60);
- const dr=tg-5-S.x,bd=S.v*S.v/1.5+S.v*4,asst=ASSIST&&!S.door&&dr>0&&dr<4000?"<br>"+(dr-bd<30?"<b style='color:#ff6b62'>JETZT BREMSEN</b>":"Bremspunkt in "+Math.round(dr-bd)+" m"):"";const op=OPPS.find(o=>o.i===S.ns),ax=op?"<br>Zugkreuzung mit "+TN[op.ty]:"",rs=REDS.find(q=>{const d=q.m-S.x;return d>-5&&d<700&&(q.r.until==null||S.t<q.r.until)});const st=rs&&!S.door?"Signal zeigt Halt in "+Math.max(0,Math.round(rs.m-S.x))+" m – Fahrerlaubnis abwarten":S.door?(S.dwell<DW?"Fahrgastwechsel … "+Math.ceil(DW-S.dwell)+" s":S.t<s.dep*60-3?"Abfahrt um "+clk(s.dep*60):OPPS.some(o=>o.i===S.ns&&S.t<o.tA+6)?"Warte auf Gegenzug (Zugkreuzung)":"Abfahrt frei – Türen schließen (T)"):(tg-130-S.x<0?"Im Haltebereich – anhalten, Türen öffnen (T)":"noch "+(tg-130-S.x>1000?((tg-130-S.x)/1000).toFixed(1)+" km":Math.round(tg-130-S.x)+" m")+" bis Haltebereich");
- $("nx").innerHTML="Nächster Halt: <b>"+s.n+"</b> (an "+clk(s.arr*60)+")<br>"+st+"<br><b style='color:"+(dl>60?"#ff6b62":dl>20?"#f0b24a":"#6fd47a")+"'>"+fmt(dl)+"</b> · km "+km.toFixed(1)+asst+ax;
+ const dr=tg-5-S.x,bd=S.v*S.v/1.5+S.v*4,asst=ASSIST&&!S.door&&dr>0&&dr<4000?"<br>"+(dr-bd<30?"<b style='color:#ff6b62'>JETZT BREMSEN</b>":"Bremspunkt in "+Math.round(dr-bd)+" m"):"";const op=OPPS.find(o=>o.i===S.ns),ax=op?"<br>Zugkreuzung mit "+TN[op.ty]:"",rs=REDS.find(q=>{const d=q.m-S.x;return d>-5&&d<700&&(q.r.until==null||S.t<q.r.until)});const st=rs&&!S.door?"Signal zeigt Halt in "+Math.max(0,Math.round(rs.m-S.x))+" m – Fahrerlaubnis abwarten":S.door?(S.dwell<DW?"Fahrgastwechsel … "+Math.ceil(DW-S.dwell)+" s":S.t<s.dep*60-3?"Abfahrt um "+clk(s.dep*60):OPPS.some(o=>o.i===S.ns&&S.t<o.tA+6)?"Warte auf Gegenzug (Zugkreuzung)":"Abfahrt frei – Türen schließen (T)"):(tg-130-S.x<0?"Im Haltebereich – anhalten, Türen öffnen (1 links / 2 rechts)":"noch "+(tg-130-S.x>1000?((tg-130-S.x)/1000).toFixed(1)+" km":Math.round(tg-130-S.x)+" m")+" bis Haltebereich");
+ $("nx").innerHTML="Nächster Halt: <b>"+s.n+"</b> (an "+clk(s.arr*60)+")<br><b style='color:#9fd0ff'>"+PSTR(S.ns)+"</b><br>"+st+"<br><b style='color:"+(dl>60?"#ff6b62":dl>20?"#f0b24a":"#6fd47a")+"'>"+fmt(dl)+"</b> · km "+km.toFixed(1)+asst+ax+ekHint();
  $("lt").textContent=S.eb?"Schnellbremsung":S.lever>0?"Zugkraft "+Math.round(S.lever*100)+" %":S.lever<0?"Bremse "+Math.round(-S.lever*100)+" %":"Fahrhebel 0 (Rollen)"+(S.slip?" · SCHLEUDERN":"");
  cabDraw(l,s,dl);
  lvm.position.z=-.85-S.lever*.15}
@@ -383,7 +389,7 @@ function pant(){if(!S.started)return;if(VO.off&&S.t<VO.off&&S.pwr!==1)return msg
  if(S.pwr===0){S.pwr=.5;msg("Stromabnehmer wird gehoben …","#f0b24a");beep(300,.4,.03);setTimeout(()=>{if(S.pwr===.5){S.pwr=1;msg("Hauptschalter ein – 15 kV 16,7 Hz anliegend","#6fd47a");beep(800,.1,.05);beep(800,.1,.05,.18)}},7000)}
  else{S.pwr=0;S.fe=0;msg("Hauptschalter aus, Stromabnehmer gesenkt","#ff6b62")}}
 function REPORT(){try{localStorage.removeItem("pyhrn-save")}catch(e){}const av=a=>a.length?a.reduce((x,y)=>x+y,0)/a.length:0;
- const P=[["Geschwindigkeit eingehalten",Math.min(25,SC.os*.5)],["Fahrkomfort (Ruck)",Math.min(20,SC.jk*1.5)],["Komfort im Bogen (Querbeschl.)",Math.min(15,SC.lat)],["Haltegenauigkeit Ø "+av(SC.stop).toFixed(1)+" m",Math.min(15,av(SC.stop)*.3)],["Pünktlichkeit Ø "+(av(SC.del)/60).toFixed(1)+" min",Math.min(15,av(SC.del)/60*3)],["Zwangs-/Schnellbremsungen: "+SC.eb,Math.min(30,SC.eb*10)],["Pfeifsignal vergessen: "+SC.pf+"×",Math.min(10,SC.pf*3)],["Wildunfälle: "+(SC.wild||0),Math.min(15,(SC.wild||0)*8)]];
+ const P=[["Geschwindigkeit eingehalten",Math.min(25,SC.os*.5)],["Fahrkomfort (Ruck)",Math.min(20,SC.jk*1.5)],["Komfort im Bogen (Querbeschl.)",Math.min(15,SC.lat)],["Haltegenauigkeit Ø "+av(SC.stop).toFixed(1)+" m",Math.min(15,av(SC.stop)*.3)],["Pünktlichkeit Ø "+(av(SC.del)/60).toFixed(1)+" min",Math.min(15,av(SC.del)/60*3)],["Zwangs-/Schnellbremsungen: "+SC.eb,Math.min(30,SC.eb*10)],["Pfeifsignal vergessen: "+SC.pf+"×",Math.min(10,SC.pf*3)],["Wildunfälle: "+(SC.wild||0),Math.min(15,(SC.wild||0)*8)],["Falsche Türseite: "+(SC.wd||0)+"×",Math.min(10,(SC.wd||0)*5)]];
  const pts=Math.max(0,Math.round(100-P.reduce((x,q)=>x+q[1],0))),note=pts>=90?"1 – Sehr gut":pts>=78?"2 – Gut":pts>=64?"3 – Befriedigend":pts>=50?"4 – Genügend":"5 – Nicht genügend";
  try{const L=JSON.parse(localStorage.getItem("pyhrn-log")||"[]");L.unshift([new Date().toLocaleDateString("de-AT"),VH.n,pts,note]);localStorage.setItem("pyhrn-log",JSON.stringify(L.slice(0,8)))}catch(e){}
  let best=0;const key="pyhrn-best-"+$("fz").value;try{best=+localStorage.getItem(key)||0;if(pts>best)localStorage.setItem(key,pts)}catch(e){}
@@ -419,16 +425,20 @@ function PZB(ox){for(const q of REDS){const red=q.r.until==null||S.t<q.r.until;
  else{if(kh>Math.max(45,65-20*dx/153)+1)return eb("Zwangsbremsung (PZB): 500-Hz-Prüfkurve überschritten"),PZ=null;if(dx>250)PZ=null}}
 // Eisenbahnkreuzungen mit Schranken, Blinklicht und Pfeiftafel
 const EK=[],ekOn=new THREE.MeshBasicMaterial({color:0xff2010}),ekOff=mat(0x401010);
-for(const km of[2.2,6,9.5,14.3,17.1,21,24.8,30,36.5,44,48.3,55.5,66.2,72,77.4,84.6,89.4,100.1].map(k=>REV?KM-k:k)){if(inTun(km)||ST.some(s=>s.pl&&Math.abs(s.km-km)<.45))continue;
- const m=km*1000,a=altAt(km);box(80,.12,6,0x4a4d52,0,a+.18,-m);const arms=[],lights=[];
- for(const sd of[-1,1]){const pv=new THREE.Group();pv.position.set(sd*5,a+1,-m+sd*4);sc.add(pv);box(.35,1.1,.35,0xdddddd,0,-.4,0,pv);const ar=box(6.5,.15,.15,0xe8e8e8,-sd*3.25,0,0,pv);for(let i=0;i<4;i++)box(.8,.16,.16,0xc8102e,-sd*(.6+i*1.6),0,0,pv);arms.push([pv,sd]);
-  const post=box(.15,3.2,.15,0x888888,sd*4,a+1.6,-m-sd*5);for(const dx of[-.3,.3]){const l=box(.25,.25,.1,ekOff,sd*4+dx,a+2.7,-m-sd*5+sd*.1);lights.push(l)}box(.9,.5,.06,0xffffff,sd*4,a+3.2,-m-sd*5+sd*.08)
-  if(hs(km,sd)<.6){const car=box(1.8,1.4,4.2,[0x2f5fa8,0xb0b4b8,0x8a1f1f][Math.floor(hs(sd,km)*3)],sd*2,a+.9,-m+sd*14);car.userData.car=1}}
- const pf=box(.08,1,1,0xffffff,-3.2,a+2,-(m-400));box(.1,.5,.4,0x111111,-3.25,a+2,-(m-400));box(.08,1.5,.08,0x777777,-3.2,a+.8,-(m-400));
+for(const km of[2.2,6,9.5,14.3,17.1,21,24.8,30,36.5,44,48.3,55.5,66.2,72,77.4,84.6,89.4,100.1].map(k=>REV?KM-k:k)){if(inTun(km)||ST.some(s=>s.pl&&Math.abs(s.km-km)<.45)||XSD.some(d=>km>d[0]-.1&&km<d[1]+.1))continue;
+ const m=km*1000,a=altAt(km),arms=[],lights=[];
+ box(24,.12,6,0x3b3d41,0,a+.16,-m);box(24,.02,.14,0xe8e8e8,0,a+.23,-m);box(4.6,.1,6.2,0x2a2b2e,0,a+.15,-m);
+ for(const sd of[-1,1]){const px=sd*4.6,pz=-m+sd*3.7,pv=new THREE.Group();pv.position.set(px,a+1.2,pz);sc.add(pv);box(.3,1.3,.3,0xdddddd,px,a+.65,pz);
+  box(.14,.14,6.2,0xf2f2f2,0,0,-sd*3.1,pv);for(let i=0;i<5;i++)box(.16,.16,.7,0xc8102e,0,0,-sd*(.7+i*1.15),pv);arms.push([pv,sd]);
+  const qx=sd*5.6,qz=-m+sd*4.6;box(.15,3.2,.15,0x888888,qx,a+1.6,qz);const k1=box(.06,1.6,.2,0xc8102e,qx,a+3.4,qz);k1.rotation.x=Math.PI/4;const k2=box(.06,1.6,.2,0xc8102e,qx,a+3.4,qz);k2.rotation.x=-Math.PI/4;
+  for(const dz of[-.3,.3])lights.push(box(.1,.25,.25,ekOff,qx-sd*.1,a+2.6,qz+dz));
+  if(hs(km,sd)<.6)box(4.2,1.4,1.8,[0x2f5fa8,0xb0b4b8,0x8a1f1f][Math.floor(hs(sd,km)*3)],sd*9,a+.9,-m+sd*1.6)}
+ box(.08,1,1,0xffffff,-3.2,a+2,-(m-400));box(.1,.5,.4,0x111111,-3.25,a+2,-(m-400));box(.08,1.5,.08,0x777777,-3.2,a+.8,-(m-400));
  EK.push({m,arms,lights,ok:0,done:0})}
+const ekHint=()=>{let h="";const e=EK.find(q=>q.m>S.x&&q.m-S.x<700);if(e)h+="<br>Bahnübergang in "+Math.round(e.m-S.x)+" m"+(e.ok?" ✓ gepfiffen":" – Pfeifen (H)");const j=XSD.findIndex(d=>d[1]*1000>S.x-30&&d[0]*1000-S.x<1500);if(j>=0)h+="<br>Weiche voraus: "+(PLOOP[j]?"abzweigend auf Gleis 2 (60 km/h)":"gerade, Gleis 1");return h};
 function ekUpdate(){for(const e of EK){const d=e.m-S.x,on=d<1300&&S.x-(MY?MY.len:150)<e.m+15;e.tg=on?1:0;e.a=(e.a||0)+clamp(e.tg-(e.a||0),-.02,.02);
-  for(const[pv,sd]of e.arms)pv.rotation.z=sd*(1-e.a)*1.45;const bl=on&&Math.floor(performance.now()/500)%2;e.lights.forEach((l,i)=>l.material=on&&(i%2?bl:!bl)?ekOn:ekOff);
-  if(d<400&&d>0&&HORN>0)e.ok=1;if(d<=0&&!e.done){e.done=1;if(!e.ok&&S.v>3){SC.pf++;msg("Pfeifsignal vor Eisenbahnkreuzung vergessen (H)","#ff6b62")}}}}
+  for(const[pv,sd]of e.arms)pv.rotation.x=sd*(1-e.a)*1.45;const bl=on&&Math.floor(performance.now()/500)%2;e.lights.forEach((l,i)=>l.material=on&&(i%2?bl:!bl)?ekOn:ekOff);
+  if(on&&e.a>.3&&Math.abs(d)<260&&performance.now()-(e.bt||0)>420){e.bt=performance.now();beep(2400,.09,.03)}if(d<400&&d>0&&HORN>0)e.ok=1;if(d<=0&&!e.done){e.done=1;if(!e.ok&&S.v>3){SC.pf++;msg("Pfeifsignal vor Eisenbahnkreuzung vergessen (H)","#ff6b62")}}}}
 // Anzeigen: Tacho, Bremsmanometer, Zugkraft
 function gauges(){const c=$("gau"),g=c.getContext("2d");if(c.width!==340){c.width=340;c.height=120}g.clearRect(0,0,340,120);
  const dial=(cx,v,mx,lab,u,n2,col2)=>{g.strokeStyle="#5a6372";g.lineWidth=2;g.beginPath();g.arc(cx,62,46,Math.PI*.75,Math.PI*2.25);g.stroke();g.fillStyle="#cfd6e0";g.font="10px sans-serif";g.textAlign="center";
@@ -467,10 +477,10 @@ function RESUME(d){for(const k in d.cfg){const e=$(k);if(e)e.value=d.cfg[k]}$("g
 addEventListener("visibilitychange",()=>{if(document.hidden)SAVE()});addEventListener("pagehide",SAVE);
 // ---------- Begegnungen, Spannungsausfall, Funkenflug, Fahrgastwechsel ----------
 const VO={off:0,next:400+Math.random()*500},spark=new THREE.PointLight(0x9fc8ff,0,30);spark.position.set(0,3,-2);cam.add(spark);let BRD=[];
-function board(tg){const ms=sc.children.filter(o=>o.isInstancedMesh&&o.count===PH.length),m=tg-100;BRD=[];PH.forEach((p,i)=>{if(Math.abs(-p[2]-m)<150&&Math.random()<.65)BRD.push(i)});BRD.ms=ms;BRD.m=m}
+function board(tg){const ms=sc.children.filter(o=>o.isInstancedMesh&&o.count===PH.length),m=tg-100;BRD=[];PH.forEach((p,i)=>{if(Math.abs(-p[2]-m)<150&&(p[0]>0)===(platSide(S.ns)>0)&&Math.random()<.65)BRD.push(i)});BRD.ms=ms;BRD.m=m;BRD.s=platSide(S.ns)}
 const _M=new THREE.Matrix4(),_p=new THREE.Vector3(),_q=new THREE.Quaternion(),_s=new THREE.Vector3();
 function EXTRA2(dt){if(S.t-svT>10||S.t<svT){svT=S.t;SAVE()}
- if(BRD.length&&S.door){const cx=CV(BRD.m);for(const o of BRD.ms){for(const i of BRD){o.getMatrixAt(i,_M);_M.decompose(_p,_q,_s);const tx=cx+(_p.x>cx?1.6:-1.6),dx=tx-_p.x;if(Math.abs(dx)<.1)_s.set(0,0,0);else _p.x+=Math.sign(dx)*Math.min(Math.abs(dx),1.3*dt);_M.compose(_p,_q,_s);o.setMatrixAt(i,_M)}o.instanceMatrix.needsUpdate=true}}
+ if(BRD.length&&S.door){const cx=CV(BRD.m)+(BRD.s<0?-4.5:0);for(const o of BRD.ms){for(const i of BRD){o.getMatrixAt(i,_M);_M.decompose(_p,_q,_s);const tx=cx+(_p.x>cx?1.6:-1.6),dx=tx-_p.x;if(Math.abs(dx)<.1)_s.set(0,0,0);else _p.x+=Math.sign(dx)*Math.min(Math.abs(dx),1.3*dt);_M.compose(_p,_q,_s);o.setMatrixAt(i,_M)}o.instanceMatrix.needsUpdate=true}}
  for(const o of OPPS){const d=oppPos(o)-S.x;if(o.pd!=null){if(o.pd>650&&d<=650){msg("Gegenzug ("+(TN[o.ty]||o.ty)+") – Lichthupe zum Gruß","#9fd0ff");beep(330,.4,.03,.1)}if(o.pd>0&&d<=0&&(S.v>8)){boom(220,1.1);msg("Zugbegegnung","#9aa")}}o.pd=d}
  if(STOR&&S.started&&!S.paused){if(!VO.off&&S.t>VO.next&&S.v>10&&!inTun(S.x/1000)){VO.off=S.t+25+Math.random()*20;S.pwr=0;funk("Fahrdienstleitung an alle Züge: Spannungsausfall im Abschnitt. Hauptschalter aus, Stromabnehmer senken.")}
   if(VO.off&&S.t>VO.off){VO.off=0;VO.next=S.t+600+Math.random()*900;funk("Fahrleitung wieder unter Spannung. Bitte wieder aufrüsten.")}}
@@ -487,7 +497,7 @@ function EXTRA2(dt){if(S.t-svT>10||S.t<svT){svT=S.t;SAVE()}
  for(const[m0,l,h,r]of[[69500,-3200,1900,1500],[66500,-3900,1650,1200]]){const m=RV(m0);const y=L(m,l)-50,mt=new THREE.Mesh(new THREE.ConeGeometry(r,h,9),mat(0x8c8a86));mt.position.set(l,y+h/2,-m);sc.add(mt);const sn=new THREE.Mesh(new THREE.ConeGeometry(r*.32,h*.32,9),mat(0xf2f4f6));sn.position.set(l,y+h*.84+2,-m);sc.add(sn)}}
 // ÖBB-Gong vor Ansagen + Fahrgastinfo
 const _say=say;say=function(x){if(AC&&!MUTE){beep(659,.35,.05);beep(523,.35,.05,.35);beep(392,.6,.05,.7)}setTimeout(()=>_say(x),1200)};
-function fis(){const st=ST[S.ns];if(!st)return;$("fis").textContent="ÖBB · Nächster Halt: "+st.n+(st.halt?" · an "+clk(st.arr*60):"")+" · "+Math.round(S.v*3.6)+" km/h · "+clk(S.t)+" · ⚡ "+Math.round(EN.u)+" kWh, ↺ "+Math.round(EN.r)+" kWh"+(SAND.on?" · Sand "+Math.round(SAND.v)+" %":"")+(S.slip?" · SCHLEUDERN":"")}
+function fis(){const st=ST[S.ns];if(!st)return;$("fis").textContent="ÖBB · Nächster Halt: "+st.n+(st.halt?" · an "+clk(st.arr*60)+" · "+(platSide(S.ns)<0?"◀ Gleis 2 links":"Gleis 1 rechts ▶"):"")+" · "+Math.round(S.v*3.6)+" km/h · "+clk(S.t)+" · ⚡ "+Math.round(EN.u)+" kWh, ↺ "+Math.round(EN.r)+" kWh"+(SAND.on?" · Sand "+Math.round(SAND.v)+" %":"")+(S.slip?" · SCHLEUDERN":"")}
 if(REV){$("ri").value="rueck";$("rt").textContent="Selzthal → Linz Hbf";for(const o of $("ab").options)if(+o.value>0){o.value=ST.length-1-+o.value}}
 
 // ---------- Szenarien laut Spielbau-Dossier ----------
@@ -559,12 +569,12 @@ function REAL(dt){if(S.started&&!S.paused&&dt>0){if(S.pwr===undefined){S.pwr=0;s
  if(AC&&!MUTE&&S.started){if(!SQ){const b=AC.createBuffer(1,AC.sampleRate*2,AC.sampleRate),c=b.getChannelData(0);for(let i=0;i<c.length;i++)c[i]=Math.random()*2-1;const src=AC.createBufferSource();src.buffer=b;src.loop=true;const fl=AC.createBiquadFilter();fl.type="bandpass";fl.Q.value=28;fl.frequency.value=4000;const gn=AC.createGain();gn.gain.value=0;src.connect(fl).connect(gn).connect(AC.destination);src.start();SQ={f:fl,g:gn}}
   const k=Math.abs(CK(S.x)),R=k>1e-5?1/k:1e9,sq=R<480&&S.v>1.5&&!S.paused?clamp((480-R)/180,0,1)*clamp(S.v/5,0,1)*clamp((24-S.v)/8,0,1):0,t=AC.currentTime;
   SQ.g.gain.setTargetAtTime(sq*VOL*.16*(.55+.45*Math.sin(S.t*6.3)*Math.sin(S.t*2.1)),t,.12);SQ.f.frequency.setTargetAtTime(3700+Math.sin(S.t*1.3)*700,t,.3)}
- train.position.x=CV(S.x);train.rotation.y=-CA(S.x);
- if(camMode!==0){const q=S.x-34,a2=altAt((S.x-20)/1000);cam.position.x+=CV(q);cam.lookAt(CV(S.x-20),a2+2.5,-(S.x-20));return}const v=Math.abs(S.v),f=Math.min(1,v/25);
+ train.position.x=CV(S.x)+PLAT(S.x);train.rotation.y=-CA(S.x)-Math.atan((PLAT(S.x+4)-PLAT(S.x-4))/8);
+ if(camMode!==0){const q=S.x-34,a2=altAt((S.x-20)/1000);cam.position.x+=CV(q)+PLAT(q);cam.lookAt(CV(S.x-20)+PLAT(S.x-20),a2+2.5,-(S.x-20));return}const v=Math.abs(S.v),f=Math.min(1,v/25);
  for(let i=0;i<2;i++)rq[i]+=((Math.random()-.5)*f-rq[i]*.9)*Math.min(1,dt*8);
  const j=Math.floor(S.x/180);if(j!==lastJ&&v>1){lastJ=j;if(DBL.some(q=>Math.abs(S.x/1000-q[0])<.08||Math.abs(S.x/1000-q[1])<.08))bump=.03*f;clack(f)}
  bump*=Math.exp(-dt*9);rig.position.y+=rq[0]*.035+Math.sin(S.t*38)*bump;rig.position.x+=rq[1]*.05;rig.rotation.z+=rq[1]*.004;rig.rotation.x+=rq[0]*.0015;
- const mr=S.x-8,ct=CANT(mr),aq=S.v*S.v*CK(mr)-9.81*ct;rig.rotation.order="YXZ";rig.position.x+=CV(mr);rig.rotation.y=-CA(mr);rig.rotation.z+=-ct+clamp(aq,-1.2,1.2)*.012}
+ const mr=S.x-8,ct=CANT(mr),aq=S.v*S.v*CK(mr)-9.81*ct;rig.rotation.order="YXZ";rig.position.x+=CV(mr)+PLAT(mr);rig.rotation.y=-CA(mr)-Math.atan((PLAT(mr+4)-PLAT(mr-4))/8);rig.rotation.z+=-ct+clamp(aq,-1.2,1.2)*.012}
 // Ganze Landschaft einmalig der Trassierung folgen lassen
 function bendWorld(){sc.updateMatrixWorld(true);const skip=new Set([rig,train,skyM,pts,sleep]),v=new THREE.Vector3(),M4=new THREE.Matrix4(),A=new THREE.Matrix4(),B=new THREE.Matrix4(),C=new THREE.Matrix4();
  for(const o of sc.children.slice()){if(skip.has(o)||o.userData.dyn||o.isLight||o.isCamera)continue;
@@ -576,13 +586,13 @@ function loop(n){const dt=Math.min(.1,(n-last)/1000);last=n;
  HORN=Math.max(0,HORN-dt);snd();frame(dt);if(n-ht2>100){hud();ht2=n}requestAnimationFrame(loop)}
 function resize(){R.setSize(innerWidth,innerHeight);cam.aspect=innerWidth/innerHeight;cam.updateProjectionMatrix()}addEventListener("resize",resize);resize();
 $("go").onclick=()=>{const w=$("wx").value;WXs=w==="z"?WX[["k","k","r","s","n"][Math.floor(Math.random()*5)]]:WX[w];S.mass=+$("ms").value;applyCfg();S.started=true;setTimeout(START2,400);$("ov").classList.add("hide");msg("Wetter: "+WXs[0]+" – "+WXs[3]+(WXs[0]==="Regen"||WXs[0]==="Schnee"?" · Scheibenwischer: Taste Q":""),"#6fd47a")};
-$("sl").oninput=e=>{S.sifa=0;S.lever=e.target.value/100};$("bd").onclick=toggleDoor;$("be").onclick=()=>S.started&&eb("Schnellbremsung");
+$("sl").oninput=e=>{S.sifa=0;S.lever=e.target.value/100};$("bd").onclick=()=>toggleDoor();$("bdl").onclick=()=>toggleDoor(-1);$("bdr").onclick=()=>toggleDoor(1);$("be").onclick=()=>S.started&&eb("Schnellbremsung");
 $("bc").onclick=()=>camMode=1-camMode;$("bl").onclick=()=>{S.hl=(S.hl+1)%3};$("bp").onclick=()=>S.paused=!S.paused;$("bf").onclick=()=>S.ts=S.ts===1?4:1;
 addEventListener("keydown",e=>{const k=e.key.toLowerCase();S.sifa=0;
  if(k==="w"||k==="arrowup"){setLever(S.lever+.1);e.preventDefault()}else if(k==="s"||k==="arrowdown"){setLever(S.lever-.1);e.preventDefault()}else if(k===" "){setLever(0);e.preventDefault()}
- else if(k==="a")pzbAck();else if(k==="j")$("bfp").classList.toggle("hide");else if(k==="b")pant();else if(k==="t")toggleDoor();else if(k==="x"&&S.started)eb("Schnellbremsung");else if(k==="c")camMode=1-camMode;else if(k==="l")S.hl=(S.hl+1)%3;else if(k==="k")S.cl=1-S.cl;else if(k==="n"){LIGHT=LIGHT==="echt"?"tag":LIGHT==="tag"?"nacht":"echt";msg("Licht: "+LIGHT)}else if(k==="q")wiperT();else if(k==="h")HORN=.6;else if(k==="v")goFS();else if(k==="u")hudT();else if(k==="m")muteT();else if(k==="p")S.paused=!S.paused;else if(k==="f")S.ts=S.ts===1?4:1});
+ else if(k==="a")pzbAck();else if(k==="j")$("bfp").classList.toggle("hide");else if(k==="b")pant();else if(k==="t")toggleDoor();else if(k==="1")toggleDoor(-1);else if(k==="2")toggleDoor(1);else if(k==="x"&&S.started)eb("Schnellbremsung");else if(k==="c")camMode=1-camMode;else if(k==="l")S.hl=(S.hl+1)%3;else if(k==="k")S.cl=1-S.cl;else if(k==="n"){LIGHT=LIGHT==="echt"?"tag":LIGHT==="tag"?"nacht":"echt";msg("Licht: "+LIGHT)}else if(k==="q")wiperT();else if(k==="h")HORN=.6;else if(k==="v")goFS();else if(k==="u")hudT();else if(k==="m")muteT();else if(k==="p")S.paused=!S.paused;else if(k==="f")S.ts=S.ts===1?4:1});
 $("bw").onclick=wiperT;$("bs").onclick=()=>{S.sifa=0};$("bfs").onclick=()=>goFS();$("bu").onclick=hudT;$("bh").onclick=()=>HORN=.6;$("bb").onclick=()=>pant();$("bpz").onclick=()=>pzbAck();$("bj").onclick=()=>$("bfp").classList.toggle("hide");
-{const b=$("bsa"),on=e=>{e.preventDefault();if(S.started){SAND.on=true;msg(SAND.v>0?"Sanden":"Sandvorrat leer!",SAND.v>0?"#f0b24a":"#ff6b62")}},off=()=>SAND.on=false;b.addEventListener("pointerdown",on);b.addEventListener("pointerup",off);b.addEventListener("pointerleave",off);b.addEventListener("pointercancel",off)}$("go").addEventListener("click",()=>{audioInit();say("Guten Morgen. Regionalzug nach Selzthal über Kirchdorf und Windischgarsten. Nächster Halt: Traun.");goFS(true);try{navigator.wakeLock&&navigator.wakeLock.request("screen").catch(()=>{})}catch(e){}});document.addEventListener("visibilitychange",()=>{if(document.hidden&&S.started&&!S.done)S.paused=true});addEventListener("contextmenu",e=>e.preventDefault());bendWorld();requestAnimationFrame(loop);
+{const b=$("bsa"),on=e=>{e.preventDefault();if(S.started){SAND.on=true;msg(SAND.v>0?"Sanden":"Sandvorrat leer!",SAND.v>0?"#f0b24a":"#ff6b62")}},off=()=>SAND.on=false;b.addEventListener("pointerdown",on);b.addEventListener("pointerup",off);b.addEventListener("pointerleave",off);b.addEventListener("pointercancel",off)}$("go").addEventListener("click",()=>{audioInit();if(AC&&AC.state==="suspended")AC.resume();say("Guten Morgen. Regionalzug nach Selzthal über Kirchdorf und Windischgarsten. Nächster Halt: Traun.");goFS(true);try{navigator.wakeLock&&navigator.wakeLock.request("screen").catch(()=>{})}catch(e){}});document.addEventListener("visibilitychange",()=>{if(document.hidden&&S.started&&!S.done)S.paused=true});addEventListener("contextmenu",e=>e.preventDefault());bendWorld();requestAnimationFrame(loop);
 </script>
 <script src="fuehrerstand.js"></script>
 </body></html>
