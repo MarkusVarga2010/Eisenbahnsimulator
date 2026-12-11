@@ -31,7 +31,7 @@ const ov = $("ov"), b = ov.querySelector(".b"), grid = b.querySelector("div[styl
 const ps = [...b.children].filter(e => e.tagName === "P"), pairs = {};
 [...grid.children].forEach((e, i, a) => { if (e.tagName === "SELECT") pairs[e.id] = [a[i - 1], e]; });
 const wl = document.createElement("div"); wl.className = "wl";
-wl.innerHTML = `<header><h1>Pyhrnbahn</h1><p class="sub">${REV ? "Selzthal – Linz Hbf" : "Linz Hbf – Selzthal"}, 104,2 km auf der Kursbuchstrecke 140: durchs Kremstal, über den Pyhrnpass und durch den Bosrucktunnel. Du sitzt im Führerstand – Abfahrt 06:04.</p></header><canvas id="prof" aria-label="Höhenprofil der Strecke"></canvas><div class="setup"></div><div class="act"></div>`;
+wl.innerHTML = `<header style="display:flex;gap:22px;align-items:center;flex-wrap:wrap"><img src="logo.svg" alt="Pyhrnbahn 3D Logo" style="width:clamp(88px,18vw,160px);height:auto"><div><h1>Pyhrnbahn</h1><p class="sub">${REV ? "Selzthal – Linz Hbf" : "Linz Hbf – Selzthal"}, 104,2 km auf der Kursbuchstrecke 140: durchs Kremstal, über den Pyhrnpass und durch den Bosrucktunnel. Du sitzt im Führerstand – Abfahrt 06:04.</p></div></header><canvas id="prof" aria-label="Höhenprofil der Strecke"></canvas><div class="setup"></div><div class="act"></div>`;
 const su = wl.querySelector(".setup");
 for (const [t, ids, open] of [["Fahrt", "zt ri sz ab dl", 1], ["Fahrzeug", "fz ms", 1], ["Strecke & Wetter", "js wx lt rt op st"], ["Zugsicherung & Hilfen", "sg md as cm"], ["Grafik & Ton", "ql vl sy"]]) {
   const d = document.createElement("details"); d.open = !!open;
