@@ -1,6 +1,6 @@
 // ================= Mehrspieler über Supabase Realtime + Österreich-Karte =================
 // Einmal eintragen, dann müssen Mitspieler nichts mehr eingeben (Publishable/anon Key ist öffentlich, NIE den Secret/service_role Key!)
-const MP_URL = "https://eniedfyokvxwdicdptxc.supabase.co/rest/v1/";   // z. B. "https://abcdefgh.supabase.co"
+const MP_URL = "https://eniedfyokvxwdicdptxc.supabase.co/";   // z. B. "https://abcdefgh.supabase.co"
 const MP_KEY = "sb_publishable__p3gaXipYcvv0w6zG7NN-w_SuFbM1Z9";   // z. B. "sb_publishable_..."
 (function () {
 "use strict";
