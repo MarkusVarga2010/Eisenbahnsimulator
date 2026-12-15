@@ -1,4 +1,5 @@
 // strecken_extra2.js – nach strecken_extra.js laden. Werte stilisiert, nicht für den Betrieb gedacht.
+window.EXTRA_ROUTES=window.EXTRA_ROUTES||{};
 Object.assign(window.EXTRA_ROUTES,{
 gesaeuse:{name:"Rudolfsbahn (Gesäuse)",bl:"Steiermark",info:"Selzthal – Hieflau durch das Gesäuse",km:45,t0:480,
  st:[["Selzthal",0,639,2,0,0],["Admont",12,641,2,14,14.5],["Weng im Gesäuse",24,600,2,26,26.5],["Gstatterboden",33,574,2,35,35.5],["Hieflau",45,508,2,47,47]],
