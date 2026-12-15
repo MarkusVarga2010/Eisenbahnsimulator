@@ -74,6 +74,147 @@ pan.innerHTML = `<div id="mpbar"><span id="mphead">RADAR</span><button id="mpall
 E("mpslot").appendChild(pan);
 
 const status = t => { E("mpstat").textContent = t; };
+
+// ---------- Benutzerkonto + Stellwerksdienst ----------
+let authSession = null, authUser = null, stellwerkChannel = null, activeStation = "";
+const STELLWERKE = [
+  ["wien", "Wien"], ["wien-west", "Wien Westbahnhof"], ["wien-sued", "Wien Meidling / Süd"],
+  ["stpoelten", "St. Pölten"], ["linz", "Linz"], ["wels", "Wels"], ["salzburg", "Salzburg"],
+  ["innsbruck", "Innsbruck"], ["bregenz", "Bregenz"], ["graz", "Graz"], ["villach", "Villach"],
+  ["klagenfurt", "Klagenfurt"], ["leoben", "Leoben"], ["wr-neustadt", "Wiener Neustadt"], ["amstetten", "Amstetten"]
+];
+const authUI = document.createElement("section");
+authUI.id = "mpauth";
+authUI.style.cssText = "grid-column:1/-1;border:1px solid #536174;border-radius:7px;padding:10px;margin:4px 0;background:#17202b";
+authUI.innerHTML = `
+  <b>🔐 Konto & Stellwerk</b>
+  <div id="mpauthform" style="display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px">
+    <input id="mpemail" type="email" autocomplete="email" placeholder="E-Mail-Adresse" style="grid-column:1/-1">
+    <input id="mppassword" type="password" autocomplete="current-password" placeholder="Passwort (mind. 8 Zeichen)" style="grid-column:1/-1">
+    <input id="mpdisplay" maxlength="32" autocomplete="nickname" placeholder="Anzeigename">
+    <button id="mpregister" type="button">Registrieren</button>
+    <button id="mplogin" type="button">Anmelden</button>
+    <button id="mplogout" type="button" style="display:none">Abmelden</button>
+  </div>
+  <div id="mpauthstatus" style="margin-top:7px;color:#9fd0ff">Bitte anmelden oder ein Konto erstellen.</div>
+  <div id="mpdispatch" style="display:none;margin-top:10px;border-top:1px solid #3c4858;padding-top:9px">
+    <b>Stellwerk auswählen</b>
+    <div style="display:flex;gap:6px;margin-top:6px;flex-wrap:wrap">
+      <select id="mpstation" style="flex:1;min-width:150px;background:#232a35;color:#eef;border:1px solid #475163;border-radius:5px;padding:6px"></select>
+      <button id="mpclaim" type="button">Stellwerk übernehmen</button>
+      <button id="mprelease" type="button">Freigeben</button>
+    </div>
+    <div id="mpassignments" style="margin:7px 0;color:#c5d3e2">Lade Besetzungen …</div>
+    <div id="mpcontrols" style="display:none;border-top:1px solid #3c4858;padding-top:8px">
+      <b>Stellwerksbefehle</b>
+      <small style="display:block;color:#aab8c8;margin:3px 0 7px">Gemeinsam gespeicherte Beispiel-Elemente. Die Verknüpfung mit den 3D-Signalen und Weichen des Simulators ist ein eigener Integrationsschritt.</small>
+      <div style="display:flex;gap:5px;flex-wrap:wrap">
+        <select id="mpelementtype" style="background:#232a35;color:#eef;padding:5px"><option value="signal">Signal</option><option value="weiche">Weiche</option></select>
+        <input id="mpelement" maxlength="40" placeholder="Element-ID z. B. S1" style="flex:1;min-width:90px">
+        <select id="mpvalue" style="background:#232a35;color:#eef;padding:5px"><option value="halt">Halt</option><option value="fahrt">Fahrt</option></select>
+        <button id="mpsendcommand" type="button">Befehl senden</button>
+      </div>
+      <div id="mpcommandlist" style="margin-top:7px;max-height:120px;overflow:auto"></div>
+    </div>
+  </div>`;
+box.insertBefore(authUI, box.children[1]);
+const A = id => authUI.querySelector("#" + id);
+for (const [id, name] of STELLWERKE) A("mpstation").add(new Option(name, id));
+const authStatus = t => { A("mpauthstatus").textContent = t; };
+const authError = e => (e && e.message ? e.message : String(e)).replace(/<[^>]*>/g, "").slice(0, 240);
+function renderAuth() {
+  const logged = !!authUser;
+  A("mpauthform").querySelectorAll("input").forEach(x => x.style.display = logged ? "none" : "block");
+  A("mpregister").style.display = logged ? "none" : "block";
+  A("mplogin").style.display = logged ? "none" : "block";
+  A("mplogout").style.display = logged ? "block" : "none";
+  A("mpdispatch").style.display = logged ? "block" : "none";
+  if (logged) authStatus("Angemeldet als " + (authUser.user_metadata?.display_name || authUser.email || "Spieler") + ".");
+  else authStatus("Bitte anmelden oder ein Konto erstellen.");
+}
+async function authClient() { const c = await db(); if (!c) throw new Error("Supabase ist nicht konfiguriert."); return c; }
+async function loadStellwerkData() {
+  if (!authUser) return;
+  const c = await authClient();
+  const { data, error } = await c.from("stellwerk_assignments").select("station_code,station_name,dispatcher_id,claimed_at").order("station_name");
+  if (error) { A("mpassignments").textContent = "SQL-Migration ausführen: " + authError(error); return; }
+  const mine = (data || []).find(x => x.dispatcher_id === authUser.id);
+  activeStation = mine ? mine.station_code : "";
+  A("mpassignments").textContent = (data || []).length ? data.map(x => {
+    const label = STELLWERKE.find(s => s[0] === x.station_code)?.[1] || x.station_name;
+    return label + (x.dispatcher_id === authUser.id ? " (du)" : " (besetzt)");
+  }).join(" · ") : "Alle Stellwerke sind frei.";
+  A("mpstation").value = activeStation || A("mpstation").value;
+  A("mpcontrols").style.display = activeStation ? "block" : "none";
+  await loadStellwerkCommands();
+}
+async function loadStellwerkCommands() {
+  if (!authUser || !activeStation) { A("mpcommandlist").textContent = "Noch kein Stellwerk übernommen."; return; }
+  const c = await authClient();
+  const { data, error } = await c.from("stellwerk_commands").select("element_id,element_type,value,updated_at").eq("station_code", activeStation).order("element_id");
+  if (error) { A("mpcommandlist").textContent = authError(error); return; }
+  A("mpcommandlist").textContent = data?.length ? data.map(x => `${x.element_type === "signal" ? "Signal" : "Weiche"} ${x.element_id}: ${x.value}`).join(" · ") : "Noch keine Befehle gespeichert.";
+}
+async function watchStellwerk() {
+  if (!authUser) return;
+  const c = await authClient();
+  if (stellwerkChannel) await c.removeChannel(stellwerkChannel);
+  stellwerkChannel = c.channel("stellwerk-live-" + authUser.id)
+    .on("postgres_changes", { event: "*", schema: "public", table: "stellwerk_assignments" }, loadStellwerkData)
+    .on("postgres_changes", { event: "*", schema: "public", table: "stellwerk_commands" }, loadStellwerkCommands)
+    .subscribe();
+}
+async function setAuthSession(session) {
+  authSession = session; authUser = session?.user || null; renderAuth();
+  if (authUser) { await loadStellwerkData(); await watchStellwerk(); if (room()) connect(); connectRadar(); }
+  else {
+    activeStation = "";
+    if (ch && sb) { sb.removeChannel(ch); ch = null; online = false; }
+    if (rch && sb) { sb.removeChannel(rch); rch = null; radarOn = false; }
+    if (stellwerkChannel && sb) { sb.removeChannel(stellwerkChannel); stellwerkChannel = null; }
+    A("mpassignments").textContent = "Bitte anmelden."; A("mpcontrols").style.display = "none";
+  }
+}
+A("mpregister").onclick = async () => {
+  const email = A("mpemail").value.trim(), password = A("mppassword").value, display_name = A("mpdisplay").value.trim();
+  if (!email || password.length < 8) return authStatus("Bitte E-Mail und ein Passwort mit mindestens 8 Zeichen eingeben.");
+  try { const c = await authClient(); const { data, error } = await c.auth.signUp({ email, password, options: { data: { display_name: display_name || email.split("@")[0] } } });
+    if (error) throw error;
+    if (data.session) await setAuthSession(data.session);
+    else authStatus("Registrierung gesendet. Bitte E-Mail bestätigen und danach anmelden.");
+  } catch (e) { authStatus("Registrierung fehlgeschlagen: " + authError(e)); }
+};
+A("mplogin").onclick = async () => {
+  try { const c = await authClient(); const { data, error } = await c.auth.signInWithPassword({ email: A("mpemail").value.trim(), password: A("mppassword").value });
+    if (error) throw error; await setAuthSession(data.session);
+  } catch (e) { authStatus("Anmeldung fehlgeschlagen: " + authError(e)); }
+};
+A("mplogout").onclick = async () => { try { const c = await authClient(); const { error } = await c.auth.signOut(); if (error) throw error; await setAuthSession(null); }
+  catch (e) { authStatus("Abmelden fehlgeschlagen: " + authError(e)); } };
+A("mpclaim").onclick = async () => {
+  if (!authUser) return authStatus("Bitte zuerst anmelden.");
+  const id = A("mpstation").value, name = STELLWERKE.find(s => s[0] === id)?.[1] || id;
+  try { const c = await authClient(); const { error } = await c.rpc("stellwerk_besetzen", { p_station_code: id, p_station_name: name });
+    if (error) throw error; authStatus(name + " erfolgreich übernommen. Du bist dort Fahrdienstleiter."); await loadStellwerkData();
+  } catch (e) { authStatus("Stellwerk konnte nicht übernommen werden: " + authError(e)); }
+};
+A("mprelease").onclick = async () => {
+  if (!activeStation) return;
+  try { const c = await authClient(); const { error } = await c.rpc("stellwerk_freigeben", { p_station_code: activeStation });
+    if (error) throw error; authStatus("Stellwerk freigegeben."); await loadStellwerkData();
+  } catch (e) { authStatus("Freigabe fehlgeschlagen: " + authError(e)); }
+};
+A("mpsendcommand").onclick = async () => {
+  if (!activeStation) return authStatus("Übernimm zuerst ein Stellwerk.");
+  const element_id = A("mpelement").value.trim(); if (!element_id) return authStatus("Bitte eine Element-ID angeben.");
+  try { const c = await authClient(); const { error } = await c.rpc("stellwerk_befehl", {
+      p_station_code: activeStation, p_element_id: element_id,
+      p_element_type: A("mpelementtype").value, p_value: A("mpvalue").value
+    }); if (error) throw error; authStatus("Stellwerksbefehl gespeichert und live verteilt."); await loadStellwerkCommands();
+  } catch (e) { authStatus("Befehl abgelehnt: " + authError(e)); }
+};
+// Anmeldung ist Voraussetzung, bevor eine Fahrt gestartet oder ein Mehrspielerraum betreten wird.
+$("go").addEventListener("click", e => { if (!authUser) { e.preventDefault(); e.stopImmediatePropagation(); authStatus("Zum Spielen bitte zuerst ein Konto erstellen oder anmelden."); A("mpemail").focus(); } }, true);
 const room = () => E("mproom").value.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 20);
 const myName = () => E("mpname").value.trim().slice(0, 16) || "Lok " + ich.slice(0, 3).toUpperCase();
 function secretKey(k) { if (k.startsWith("sb_secret_")) return true;
@@ -104,12 +245,13 @@ const loaded = {};
 const script = src => loaded[src] || (loaded[src] = new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok;
   s.onerror = () => { delete loaded[src]; s.remove(); no(new Error(src)); }; document.head.appendChild(s); }));
 let sbId = "";
-function client(c) { if (!sb || sbId !== c.url + c.key) { sbId = c.url + c.key; sb = window.supabase.createClient(c.url, c.key, { auth: { persistSession: false } }); }
+function client(c) { if (!sb || sbId !== c.url + c.key) { sbId = c.url + c.key; sb = window.supabase.createClient(c.url, c.key, { auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true } }); }
   return sb; }
 const eingerichtet = () => !!(E("mpurl").value.trim() && E("mpkey").value.trim());
 
 // ---------- Raum (3D-Züge der Mitspieler, Chat, Hupe) ----------
 async function connect() {
+  if (!authUser) return status("Bitte anmelden, um den Mehrspieler zu verwenden.");
   const r = room();
   lsSet("mp-room", r); lsSet("mp-url", E("mpurl").value.trim());
   if (ch) { send("tschuess", {}); sb.removeChannel(ch); ch = null; online = false; }
@@ -135,7 +277,7 @@ async function connect() {
 
 // ---------- Radar-Kanal (alle Spieler, alle Strecken) ----------
 async function connectRadar() {
-  if (rch || !eingerichtet()) return;
+  if (!authUser || rch || !eingerichtet()) return;
   const c = config(); if (!c) return;
   try { await script(LIB); } catch (e) { return status("Supabase-Bibliothek nicht ladbar (Internet?)"); }
   if (rch) return;
@@ -417,6 +559,9 @@ function tick(now) {
   requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
+(async () => { try { const c = await authClient(); const { data, error } = await c.auth.getSession(); if (error) throw error;
+  await setAuthSession(data.session); c.auth.onAuthStateChange((_event, session) => { setTimeout(() => setAuthSession(session), 0); });
+} catch (e) { authStatus("Supabase-Anmeldung nicht verfügbar: " + authError(e)); } })();
 if (room()) connect();
 if (eingerichtet()) { pan.classList.remove("hide"); connectRadar(); radarLoad(); openMap(); cloudStand(); }
 })();

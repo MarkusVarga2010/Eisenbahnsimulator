@@ -33,3 +33,21 @@ Die 100 GeoNetz-Korridore sind einzelne, aus verbundenen Kanten abgeleitete Fahr
 ## Quelle
 
 ÖBB Open Data, „Geo Netz / GeoNetz_12-2024“, bereitgestellt vom Nutzer. Bitte die Lizenz- und Namensnennungsvorgaben der Originalquelle bei Weitergabe beachten.
+
+## Benutzerkonten und Stellwerksbetrieb (Supabase)
+
+1. Im Supabase-Dashboard das Projekt öffnen und unter **SQL Editor** die Datei `supabase-stellwerk.sql` vollständig ausführen.
+2. Unter **Authentication → Providers → Email** den E-Mail-Anbieter aktivieren. Für echte Konten sollte die E-Mail-Bestätigung eingeschaltet bleiben. In **Authentication → URL Configuration** die URL deiner veröffentlichten Simulator-Seite als Site URL und Redirect URL eintragen.
+3. Die bestehende Supabase-Projekt-URL und den **Publishable/anon Key** in `multiplayer.js` konfigurieren. Niemals den `service_role`- oder Secret-Key in die Webseite schreiben.
+4. Die Website neu laden. Spieler registrieren sich mit E-Mail und Passwort, melden sich an und können ein freies Stellwerk übernehmen. Ein Stellwerk kann gleichzeitig nur von einem Konto besetzt werden. Der Besitzer kann es wieder freigeben.
+5. Stellwerksbefehle werden serverseitig geprüft und in `stellwerk_commands` gespeichert. Andere angemeldete Spieler sehen Änderungen über Supabase Realtime.
+
+### Rollen und aktueller Funktionsumfang
+
+- Supabase Auth verwaltet Konten und Passwörter; die Anwendung speichert keine Passwörter selbst.
+- Jeder angemeldete Spieler kann derzeit ein freies Stellwerk übernehmen. Die eindeutige Datenbank-Constraint verhindert Doppelbesetzungen.
+- Nur der aktuell eingetragene Fahrdienstleiter kann Befehle für sein Stellwerk speichern.
+- Die Befehlsoberfläche ist zunächst ein gemeinsamer Stellwerks-Datenkanal (Signal/Weiche, Element-ID und Stellung). Die direkte Kopplung an die konkreten 3D-Signal- und Weichenobjekte des Simulators ist noch nicht umgesetzt.
+- Der Startknopf ist bis zur Anmeldung gesperrt.
+
+Falls die Supabase-URL oder der Publishable Key geändert werden, muss die Seite mit den neuen Werten ausgeliefert werden. SQL-Migration nur einmal pro Supabase-Projekt ausführen.
