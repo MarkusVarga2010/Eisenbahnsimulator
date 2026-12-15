@@ -7,6 +7,9 @@ const MP_KEY = "sb_publishable__p3gaXipYcvv0w6zG7NN-w_SuFbM1Z9";
 const LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js";
 const FARBEN = ["#4fc3f7","#ffb74d","#ba68c8","#f06292","#4db6ac","#fff176","#a1887f","#90caf9"];
 const TAU = Math.PI * 2;
+const LJS = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js", LCSS = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css";
+const AT_BOUNDS = [[46.37, 9.53], [49.02, 17.16]];
+let map = null;
 
 // Position (Breite/Länge) auf einer beliebigen Strecke aus km
 const geoOn = (r, k) => { const G = ROUTES[r].geo; k = clamp(k, 0, ROUTES[r].km); let i = 1;
@@ -27,9 +30,13 @@ css.textContent = `#mpbox{display:grid;grid-template-columns:auto 1fr;gap:6px 12
 #mpbox input{background:#232a35;color:#eef;border:1px solid #475163;border-radius:5px;padding:6px;font:inherit;min-width:0;user-select:text}
 #mpbox button{background:#232a35;color:#eef;border:1px solid #475163;border-radius:5px;padding:6px;font:inherit;cursor:pointer}
 #mppan{right:10px;top:190px;width:340px;padding:6px;z-index:5;font-size:12px}
-#mpradar{width:100%;height:260px;border-radius:4px;background:#04120a;display:block}
+#mpwrap{position:relative;height:260px;border-radius:4px;overflow:hidden;background:#0b1410}#mpmap{position:absolute;inset:0;background:#0b1410}
+#mpradar{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:500}
+#mpmap .leaflet-tile-pane{filter:invert(1) hue-rotate(180deg) brightness(.7) contrast(.95) saturate(.45)}
+#mpmap .leaflet-control-attribution{font-size:9px;background:rgba(0,0,0,.55);color:#9fd0ff}#mpmap .leaflet-control-attribution a{color:#9fd0ff}
+#mppan.inmenu{position:static;width:auto;z-index:auto;margin:6px 0;background:none}#mppan.inmenu #mpwrap{height:300px}#mppan.inmenu #mpbig{display:none}
 #mplist{max-height:100px;overflow:auto;margin-top:4px;line-height:1.5}
-#mppan.big{left:5vw;right:5vw;top:5vh;width:auto;z-index:8}#mppan.big #mpradar{height:70vh}
+#mppan.big{left:5vw;right:5vw;top:5vh;width:auto;z-index:8}#mppan.big #mpwrap{height:70vh}
 #mpbar{display:flex;gap:4px;margin-bottom:4px;align-items:center}#mpbar span{flex:1;color:#7dff9a;font-family:"Courier New",monospace}
 #mpbar button{background:#232a35;color:#eef;border:1px solid #475163;border-radius:4px;padding:3px 8px;cursor:pointer}
 #mpchat{max-height:70px;overflow:auto;margin-top:4px}#mpform{display:flex;gap:4px;margin-top:4px}
@@ -38,8 +45,8 @@ css.textContent = `#mpbox{display:grid;grid-template-columns:auto 1fr;gap:6px 12
 #mpscores table{width:100%;border-collapse:collapse}#mpscores td{padding:2px 4px;border-top:1px solid #38404d}
 #mppan.top{z-index:10}
 #ov .b{min-width:0;width:100%}#ov .b>div:not(#mpbox){grid-template-columns:auto minmax(0,1fr)!important}#ov select,#mpbox input{width:100%;min-width:0}
-@media (max-width:820px),(max-height:520px){#mppan{top:calc(env(safe-area-inset-top,0px) + 110px);right:6px;width:44vw}#mpradar{height:22vh}#mplist{max-height:40px}#mpchat{max-height:34px}
-#mppan.big{left:6px;right:6px;width:auto}#mppan.big #mpradar{height:60vh}}`;
+@media (max-width:820px),(max-height:520px){#mppan{top:calc(env(safe-area-inset-top,0px) + 110px);right:6px;width:44vw}#mpwrap{height:22vh}#mplist{max-height:40px}#mpchat{max-height:34px}
+#mppan.big{left:6px;right:6px;width:auto}#mppan.big #mpwrap{height:60vh}}`;
 document.head.appendChild(css);
 
 const box = document.createElement("div"); box.id = "mpbox";
@@ -50,7 +57,7 @@ box.innerHTML = `<b style="grid-column:1/-1">Mehrspieler (online)</b>
 <label class="mpcfg">Publishable Key</label><input class="mpcfg" id="mpkey" placeholder="sb_publishable_… oder anon key">
 <button id="mpnew" type="button">Neuer Raum</button><button id="mplink" type="button">Einladungslink kopieren</button>
 <label>Spieler-Code</label><input id="mpcode" maxlength="40" title="Geheim halten. Auf einem anderen Gerät eingeben, um dort weiterzufahren.">
-<button id="mpwo" type="button" style="grid-column:1/-1">📡 Radar öffnen – wer fährt wo?</button><div id="mpcloud" style="grid-column:1/-1"></div>
+<div id="mpslot" style="grid-column:1/-1"></div><div id="mpcloud" style="grid-column:1/-1"></div>
 <button id="mptop" type="button" style="grid-column:1/-1">🏆 Bestenliste anzeigen</button><div id="mpscores" style="grid-column:1/-1"></div>
 <small id="mpstat" style="grid-column:1/-1;color:#9fd0ff"></small>`;
 $("go").parentElement.before(box);
@@ -62,9 +69,9 @@ E("mpurl").value = MP_URL || q.get("sb") || lsGet("mp-url");
 E("mpkey").value = MP_KEY || q.get("k") || lsGet("mp-key");
 if (MP_URL && MP_KEY) box.querySelectorAll(".mpcfg").forEach(e => e.style.display = "none");
 
-const pan = document.createElement("div"); pan.id = "mppan"; pan.className = "p hide";
-pan.innerHTML = `<div id="mpbar"><span id="mphead">RADAR</span><button id="mpall" title="Ganz Österreich / nur meine Strecke">Alle</button><button id="mpbig" title="Groß/klein">⛶</button><button id="mpx" title="Radar schließen (O)">✕</button></div><canvas id="mpradar"></canvas><div id="mplist"></div><div id="mpchat"></div><form id="mpform"><input id="mpmsg" maxlength="80" autocomplete="off" placeholder="Raum-Nachricht … (Enter)"><button>Senden</button></form>`;
-document.body.appendChild(pan);
+const pan = document.createElement("div"); pan.id = "mppan"; pan.className = "p inmenu hide";
+pan.innerHTML = `<div id="mpbar"><span id="mphead">RADAR</span><button id="mpall" title="Ganz Österreich / meine Strecke">Meine Strecke</button><button id="mpbig" title="Groß/klein">⛶</button><button id="mpx" title="Radar schließen (O)">✕</button></div><div id="mpwrap"><div id="mpmap"></div><canvas id="mpradar"></canvas></div><div id="mplist"></div><div id="mpchat"></div><form id="mpform"><input id="mpmsg" maxlength="80" autocomplete="off" placeholder="Raum-Nachricht … (Enter)"><button>Senden</button></form>`;
+E("mpslot").appendChild(pan);
 
 const status = t => { E("mpstat").textContent = t; };
 const room = () => E("mproom").value.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 20);
@@ -82,7 +89,7 @@ function config() {
 const raumNeu = () => { lsSet("mp-room", room()); if (S.started) return connect(); if (!raumWechsel(room())) connect(); }; // anderer Raum = ggf. andere Strecke
 E("mpnew").onclick = () => { E("mproom").value = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join(""); raumNeu(); };
 E("mproom").onchange = raumNeu;
-E("mpurl").onchange = E("mpkey").onchange = () => { lsSet("mp-url", E("mpurl").value.trim()); const c = config(); if (c) lsSet("mp-key", c.key); connect(); connectRadar(); cloudStand(); };
+E("mpurl").onchange = E("mpkey").onchange = () => { lsSet("mp-url", E("mpurl").value.trim()); const c = config(); if (c) lsSet("mp-key", c.key); connect(); connectRadar(); if (eingerichtet()) { pan.classList.remove("hide"); openMap(); radarLoad(); } cloudStand(); };
 E("mpname").onchange = () => lsSet("mp-name", E("mpname").value);
 E("mplink").onclick = () => {
   const c = config(); if (!c) return; if (!room()) E("mpnew").click();
@@ -206,8 +213,6 @@ async function cloudStand() {
 E("mpcode").onchange = () => { const v = E("mpcode").value.trim().toUpperCase();
   if (v.length < 16) { E("mpcode").value = code; return status("Spieler-Code braucht mindestens 16 Zeichen"); }
   code = v; pid = ""; lsSet("mp-code", code); cloudStand(); };
-E("mpwo").onclick = () => { if (!eingerichtet()) return status("Zuerst Supabase-URL und Key eintragen");
-  mapOpen = true; pan.classList.remove("hide"); pan.classList.add("big", "top"); connectRadar(); radarLoad(); };
 document.addEventListener("visibilitychange", () => { if (document.hidden) { cloudSave(); radarSave(); } });
 
 // ---------- Bestenliste ----------
@@ -223,7 +228,7 @@ async function showScores() {
   out.textContent = ""; out.appendChild(t);
 }
 E("mptop").onclick = showScores;
-$("go").addEventListener("click", () => { pan.classList.remove("big", "top"); if (eingerichtet()) { connectRadar(); pan.classList.toggle("hide", !mapOpen); } setTimeout(cloudSave, 2000); setTimeout(radarSave, 2500); radarLoad(); });
+$("go").addEventListener("click", () => { pan.classList.remove("big", "top", "inmenu"); document.body.appendChild(pan); if (eingerichtet()) { connectRadar(); pan.classList.toggle("hide", !mapOpen); } if (map) setTimeout(() => map.invalidateSize(), 80); setTimeout(cloudSave, 2000); setTimeout(radarSave, 2500); radarLoad(); });
 async function saveScore(punkte) {
   const zeile = { name: myName(), punkte, fahrzeug: VH.n, richtung: REV ? -1 : 1, fahrzeit_s: Math.round(S.t),
     abschnitt: (RT.name + " · " + (abSel.selectedOptions[0] ? abSel.selectedOptions[0].textContent : "?")).slice(0, 60) };
@@ -281,42 +286,52 @@ const offline = () => saved.filter(z => z.id !== rp && ![...RR.values()].some(p 
 
 // ---------- Radar ----------
 const cv = pan.querySelector("#mpradar");
-let sweepPrev = 0;
-function radarView(W, H) {
-  const rs = mode === "mine" ? [ROUTE_ID] : Object.keys(ROUTES);
-  let a = 90, b = -90, c = 180, d = -180;
-  for (const r of rs) for (const g of ROUTES[r].geo) { a = Math.min(a, g[1]); b = Math.max(b, g[1]); c = Math.min(c, g[2]); d = Math.max(d, g[2]); }
-  const la = (a + b) / 2, lo = (c + d) / 2, ck = Math.cos(la * Math.PI / 180);
-  const dh = Math.max(b - a, .08) * 1.3, dw = Math.max((d - c) * ck, .08) * 1.3;
-  return { la, lo, ck, sc: Math.min(H / dh, W / dw) };
+let sweepPrev = 0, mapTried = false;
+async function openMap() {
+  if (map || mapTried || !eingerichtet()) { if (map) setTimeout(() => map.invalidateSize(), 50); return; }
+  mapTried = true;
+  if (!document.querySelector("link[data-mp]")) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = LCSS; l.dataset.mp = 1; document.head.appendChild(l); }
+  try { await script(LJS); } catch (e) { mapTried = false; $("mphead").textContent = "Karte nicht ladbar (Internet?)"; return; }
+  if (map) return;
+  map = L.map("mpmap", { zoomControl: true, attributionControl: true, worldCopyJump: false, minZoom: 6, maxZoom: 18, maxBounds: [[45.5, 8.5], [50, 18.5]] });
+  L.tileLayer("https://maps{s}.wien.gv.at/basemap/geolandbasemap/normal/google3857/{z}/{y}/{x}.png",
+    { subdomains: "1234", maxZoom: 18, attribution: 'Karte: <a href="https://basemap.at" target="_blank">basemap.at</a>' }).addTo(map);
+  map.createPane("orm").style.zIndex = 250; // Schienennetz ungefiltert über der abgedunkelten Karte
+  L.tileLayer("https://{s}.tiles.openrailwaymap.org/standard/{z}/{x}/{y}.png",
+    { subdomains: "abc", maxZoom: 18, opacity: .9, pane: "orm", attribution: '© <a href="https://www.openrailwaymap.org" target="_blank">OpenRailwayMap</a>/OSM' }).addTo(map);
+  fitView();
+  setTimeout(() => map.invalidateSize(), 100);
 }
+function fitView() { if (!map) return;
+  if (mode === "mine") map.fitBounds(L.latLngBounds(ROUTES[ROUTE_ID].geo.map(g => [g[1], g[2]])).pad(.2), { animate: false });
+  else map.fitBounds(AT_BOUNDS, { animate: false }); }
+function focusOn(r, km) { if (!map) return; map.setView(geoOn(r, km), Math.max(map.getZoom(), 11), { animate: true }); }
 function drawRadar(now) {
-  if (pan.classList.contains("hide")) return;
+  if (pan.classList.contains("hide") || !map) return;
   const dp = Math.min(devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
   if (!w || !h) return;
   if (cv.width !== Math.round(w * dp)) { cv.width = Math.round(w * dp); cv.height = Math.round(h * dp); }
-  const g = cv.getContext("2d"); g.setTransform(dp, 0, 0, dp, 0, 0);
-  const V = radarView(w, h), XY = (lat, lon) => [w / 2 + (lon - V.lo) * V.ck * V.sc, h / 2 - (lat - V.la) * V.sc];
-  const kmPx = 111.2 / V.sc, cx = w / 2, cy = h / 2, R = Math.hypot(w, h) / 2;
-  g.fillStyle = "#04120a"; g.fillRect(0, 0, w, h);
-  // Gitter und Entfernungsringe
-  g.strokeStyle = "rgba(60,255,120,.13)"; g.lineWidth = 1; g.fillStyle = "rgba(100,255,150,.45)"; g.font = "9px monospace"; g.textAlign = "left";
-  const raw = R * kmPx / 4, step = [5, 10, 25, 50, 100, 200].find(s => s >= raw) || 200;
-  for (let k = step; k / kmPx < R; k += step) { g.beginPath(); g.arc(cx, cy, k / kmPx, 0, TAU); g.stroke(); g.fillText(k + " km", cx + 3, cy - k / kmPx - 2); }
+  const g = cv.getContext("2d"); g.setTransform(dp, 0, 0, dp, 0, 0); g.clearRect(0, 0, w, h);
+  const XY = (lat, lon) => { const p = map.latLngToContainerPoint([lat, lon]); return [p.x, p.y]; };
+  const cx = w / 2, cy = h / 2, R = Math.hypot(w, h) / 2, zoom = map.getZoom();
+  g.fillStyle = "rgba(0,18,8,.28)"; g.fillRect(0, 0, w, h); // Radar-Tönung
+  // Ringe um die Kartenmitte
+  g.strokeStyle = "rgba(60,255,120,.22)"; g.lineWidth = 1;
+  for (let i = 1; i <= 4; i++) { g.beginPath(); g.arc(cx, cy, R * i / 4, 0, TAU); g.stroke(); }
   g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, h); g.moveTo(0, cy); g.lineTo(w, cy); g.stroke();
-  // Strecken
+  // befahrbare Strecken des Spiels
   g.textAlign = "left";
   for (const r in ROUTES) {
     const mine = r === ROUTE_ID, G = ROUTES[r].geo;
-    g.strokeStyle = mine ? "rgba(90,255,150,.85)" : "rgba(60,200,110,.4)"; g.lineWidth = mine ? 2 : 1.4; g.beginPath();
+    g.strokeStyle = mine ? "rgba(255,70,60,.95)" : "rgba(255,170,60,.7)"; g.lineWidth = mine ? 3 : 2; g.beginPath();
     G.forEach((p, i) => { const [x, y] = XY(p[1], p[2]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
     const [lx, ly] = XY(G[0][1], G[0][2]);
-    g.fillStyle = mine ? "#9dffb8" : "rgba(120,230,160,.65)"; g.font = (mine ? "bold " : "") + "10px monospace"; g.fillText(ROUTES[r].name, lx + 5, ly - 5);
-    if (mine || mode === "mine") { g.fillStyle = "rgba(160,255,190,.9)"; for (const s of ROUTES[r].st) { if (s[3] !== 2) continue; const [sx, sy] = XY(...geoOn(r, s[1])); g.fillRect(sx - 1.5, sy - 1.5, 3, 3); if (mode === "mine") { g.font = "9px monospace"; g.fillText(s[0], sx + 4, sy + 3); } } }
+    g.fillStyle = mine ? "#ffb3ad" : "#ffd59a"; g.font = (mine ? "bold " : "") + "10px monospace"; g.fillText(ROUTES[r].name, lx + 6, ly - 6);
+    if (zoom >= 9 || mode === "mine") { g.fillStyle = "#fff"; for (const s of ROUTES[r].st) { if (s[3] !== 2) continue; const [sx, sy] = XY(...geoOn(r, s[1])); g.fillRect(sx - 1.5, sy - 1.5, 3, 3); if (zoom >= 11) { g.font = "9px monospace"; g.fillText(s[0], sx + 4, sy + 3); } } }
   }
   // Sweep
   const ang = (now / 1000 * 1.1) % TAU, adv = ((ang - sweepPrev) % TAU + TAU) % TAU; sweepPrev = ang;
-  for (let i = 0; i < 28; i++) { g.fillStyle = "rgba(60,255,120," + (0.2 * (1 - i / 28)).toFixed(3) + ")"; g.beginPath(); g.moveTo(cx, cy);
+  for (let i = 0; i < 28; i++) { g.fillStyle = "rgba(60,255,120," + (0.22 * (1 - i / 28)).toFixed(3) + ")"; g.beginPath(); g.moveTo(cx, cy);
     g.arc(cx, cy, R, ang - (i + 1) * .035, ang - i * .035); g.closePath(); g.fill(); }
   g.strokeStyle = "rgba(120,255,160,.9)"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(ang) * R, cy + Math.sin(ang) * R); g.stroke();
   const placed = [], spot = (x, y) => { let n = 0; for (const q of placed) if (Math.hypot(q[0] - x, q[1] - y) < 9) n++;
@@ -356,17 +371,17 @@ function radarList() {
   for (const p of RR.values()) if (p.a) rows.push({ p, c: p.farbe });
   rows.sort((a, b) => a.p.r < b.p.r ? -1 : 1);
   for (const { p, c } of rows) { const e = document.createElement("div"); e.style.borderLeft = "4px solid " + c; e.style.paddingLeft = "6px"; e.style.cursor = "pointer";
-    const kk = p.me ? "me" : p.key; if (focusKey === kk) e.style.background = "rgba(255,235,59,.18)"; e.onclick = () => { focusKey = focusKey === kk ? "" : kk; };
+    const kk = p.me ? "me" : p.key; if (focusKey === kk) e.style.background = "rgba(255,235,59,.18)"; e.onclick = () => { focusKey = focusKey === kk ? "" : kk; if (focusKey) focusOn(p.r, p.shown); };
     const last = ROUTES[p.r].st; e.textContent = (p.me ? "Du" : p.n) + " · " + ROUTES[p.r].name + " · " + Math.round(p.v * 3.6) + " km/h → " + (p.d > 0 ? last[last.length - 1][0] : last[0][0]) + " · bei " + ortOn(p.r, p.shown); l.appendChild(e); }
-  for (const z of offline()) { const e = document.createElement("div"); e.style.borderLeft = "4px solid #78828f"; e.style.paddingLeft = "6px"; e.style.opacity = ".8"; e.style.cursor = "pointer"; if (focusKey === z.id) e.style.background = "rgba(255,235,59,.18)"; e.onclick = () => { focusKey = focusKey === z.id ? "" : z.id; };
+  for (const z of offline()) { const e = document.createElement("div"); e.style.borderLeft = "4px solid #78828f"; e.style.paddingLeft = "6px"; e.style.opacity = ".8"; e.style.cursor = "pointer"; if (focusKey === z.id) e.style.background = "rgba(255,235,59,.18)"; e.onclick = () => { focusKey = focusKey === z.id ? "" : z.id; if (focusKey) focusOn(z.strecke, z.km); };
     e.textContent = z.name + " · " + ROUTES[z.strecke].name + " · " + wannR(z) + " · bei " + ortOn(z.strecke, z.km); l.appendChild(e); }
   if (!rows.length && !saved.length) l.textContent = eingerichtet() ? "Noch niemand unterwegs." : "Zuerst im Startmenü Supabase eintragen.";
   $("mphead").textContent = "RADAR · " + rows.length + " live";
 }
-$("mpall").onclick = () => { mode = mode === "alle" ? "mine" : "alle"; $("mpall").textContent = mode === "alle" ? "Alle" : "Meine"; };
-$("mpbig").onclick = () => pan.classList.toggle("big");
+$("mpall").onclick = () => { mode = mode === "alle" ? "mine" : "alle"; $("mpall").textContent = mode === "alle" ? "Meine Strecke" : "Ganz Österreich"; fitView(); };
+$("mpbig").onclick = () => { pan.classList.toggle("big"); setTimeout(() => { if (map) { map.invalidateSize(); fitView(); } }, 80); };
 function toggleMap() { if (!eingerichtet()) return msg("Zuerst im Startmenü Supabase eintragen", "#f0b24a");
-  mapOpen = !(mapOpen && !pan.classList.contains("hide")); pan.classList.remove("top"); pan.classList.toggle("hide", !mapOpen); connectRadar(); radarLoad(); }
+  mapOpen = !(mapOpen && !pan.classList.contains("hide")); pan.classList.remove("top"); pan.classList.toggle("hide", !mapOpen); connectRadar(); radarLoad(); openMap(); }
 $("mpx").onclick = toggleMap;
 addEventListener("keydown", e => { if (e.key.toLowerCase() === "o" && !e.repeat) toggleMap(); });
 { const b = document.createElement("button"); b.textContent = "Radar (O)"; b.onclick = toggleMap; $("ct").appendChild(b); }
@@ -403,5 +418,5 @@ function tick(now) {
 }
 requestAnimationFrame(tick);
 if (room()) connect();
-if (eingerichtet()) { connectRadar(); cloudStand(); }
+if (eingerichtet()) { pan.classList.remove("hide"); connectRadar(); radarLoad(); openMap(); cloudStand(); }
 })();
