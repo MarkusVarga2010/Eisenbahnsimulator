@@ -83,7 +83,14 @@ const platSide=i=>{const k=ST[i].km;for(let j=0;j<XSD.length;j++)if(PLOOP[j]&&k>
 const PSTR=i=>platSide(i)<0?"◀ Gleis 2 · Bahnsteig LINKS (Türen links: 1)":"Gleis 1 · Bahnsteig RECHTS ▶ (Türen rechts: 2)";
 const CS=5,CN=Math.ceil((KM*1000+800)/CS),CKa=new Float32Array(CN),CHa=new Float32Array(CN),CXa=new Float32Array(CN);
 const ipc=(A,m)=>{const f=(m+200)/CS,i=Math.max(0,Math.min(CN-2,Math.floor(f))),t=Math.max(0,Math.min(1,f-i));return A[i]+(A[i+1]-A[i])*t};
-const CV=m=>ipc(CXa,m),CA=m=>ipc(CHa,m),CK=m=>ipc(CKa,m);
+// Strecken-Geometrie aus den ÖBB-GeoNetz-Koordinaten: projiziere die Punkte
+// auf den seitlichen Abstand zur Start-Ziel-Achse und interpoliere entlang km.
+const GEOX=(()=>{const g=(RT.geo||[]).filter(p=>p.length>=3&&p.every(Number.isFinite)).slice().sort((a,b)=>a[0]-b[0]);if(g.length<2)return[];
+ const a=g[0],b=g[g.length-1],lat0=(a[1]+b[1])*.5*Math.PI/180, east=p=>(p[2]-a[2])*111320*Math.cos(lat0), north=p=>(p[1]-a[1])*111320;
+ const dx=east(b),dy=north(b),len=Math.hypot(dx,dy)||1,nx=dy/len,ny=-dx/len;
+ return g.map(p=>[p[0]*1000,east(p)*nx+north(p)*ny]);})();
+const geoOffset=m=>{if(GEOX.length<2)return 0;let i=1;while(i<GEOX.length-1&&m>GEOX[i][0])i++;const a=GEOX[i-1],b=GEOX[i],t=clamp((m-a[0])/Math.max(.001,b[0]-a[0]),0,1);return a[1]+(b[1]-a[1])*t};
+const CV=m=>ipc(CXa,m)+geoOffset(m),CA=m=>ipc(CHa,m),CK=m=>ipc(CKa,m);
 const altAt=k=>{k=clamp(k,0,KM);for(let i=1;i<PROF.length;i++)if(k<=PROF[i][0]){const a=PROF[i-1],b=PROF[i];return a[1]+(b[1]-a[1])*(k-a[0])/(b[0]-a[0])}return PROF[PROF.length-1][1]};
 const grade=k=>(altAt(k+.3)-altAt(k-.3))/.6;
 const limAt=k=>{let l=60;for(const e of LIM)if(k>=e[0])l=e[1];for(const s of ST)if(s.pl&&Math.abs(k-s.km)<.4)l=Math.min(l,s.halt?70:90);XSD.forEach((d,j)=>{if(PLOOP[j]&&k>d[0]-.02&&k<d[1]+.02)l=Math.min(l,60)});return l};
