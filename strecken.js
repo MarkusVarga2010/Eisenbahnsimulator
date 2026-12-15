@@ -72,7 +72,12 @@ salzkammergut:{name:"Salzkammergutbahn",info:"Bad Ischl – Bad Aussee (OÖ/Stmk
  rex:/Bad Ischl|Hallstatt|Bad Aussee/,big:/Bad Ischl|Hallstatt|Bad Aussee/,
  geo:[[0,47.7117,13.6272],[9.5,47.6422,13.6256],[15.8,47.6196,13.6403],[19.3,47.5545,13.64],[25.5,47.5381,13.6736],[34,47.575,13.725],[42.5,47.6113,13.7822]]}
 };
-const ROUTE_ID=(()=>{let id=null;try{id=localStorage.getItem("pyhrn-route")}catch(e){}
- if(!ROUTES[id]){const k=Object.keys(ROUTES);id=k[Math.floor(Math.random()*k.length)];try{localStorage.setItem("pyhrn-route",id)}catch(e){}}return id})();
+// Streckenzuweisung: bei jedem Start (Seite öffnen) wird zufällig eine Strecke zugewiesen.
+// Ausnahmen: gespeicherte Fahrt fortsetzen oder "Andere Strecke zuweisen" gewählt.
+const ROUTE_ID=(()=>{const ks=Object.keys(ROUTES);let id=null,keep=false,nx=null;
+ try{keep=!!localStorage.getItem("pyhrn-resume");id=localStorage.getItem("pyhrn-route");nx=localStorage.getItem("pyhrn-route-next");if(nx)localStorage.removeItem("pyhrn-route-next")}catch(e){}
+ if(keep&&ROUTES[id])return id;
+ if(ROUTES[nx])id=nx;else id=ks[Math.floor(Math.random()*ks.length)];
+ try{localStorage.setItem("pyhrn-route",id)}catch(e){}return id})();
 function neueStrecke(){const k=Object.keys(ROUTES).filter(i=>i!==ROUTE_ID),id=k.length?k[Math.floor(Math.random()*k.length)]:ROUTE_ID;
- try{localStorage.setItem("pyhrn-route",id)}catch(e){}location.reload()}
+ try{localStorage.setItem("pyhrn-route-next",id)}catch(e){}try{location.hash=""}catch(e){}location.reload()}
