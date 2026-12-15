@@ -1,4 +1,4 @@
-// strecken.js – Streckenverzeichnis (muss VOR dem Hauptskript geladen werden)
+// strecken.js – Streckenverzeichnis Österreich (alles in einer Datei: 6 Bestandsstrecken + 9 neue + Streckenzuweisung)
 // Alle Werte außer Pyhrnbahn sind stilisiert/geschätzt (km, Seehöhen, Fahrplan, Tunnel) – nicht für den Betrieb gedacht.
 // st: [Name, km, Seehöhe, Typ(2 Halt / 1 Bahnsteig ohne Halt / 0 nur Betriebsstelle), an(min), ab(min)]
 const ROUTES={
@@ -72,24 +72,182 @@ salzkammergut:{name:"Salzkammergutbahn",info:"Bad Ischl – Bad Aussee (OÖ/Stmk
  rex:/Bad Ischl|Hallstatt|Bad Aussee/,big:/Bad Ischl|Hallstatt|Bad Aussee/,
  geo:[[0,47.7117,13.6272],[9.5,47.6422,13.6256],[15.8,47.6196,13.6403],[19.3,47.5545,13.64],[25.5,47.5381,13.6736],[34,47.575,13.725],[42.5,47.6113,13.7822]]}
 };
-// Streckenzuweisung beim Start:
-//  1. gespeicherte Fahrt fortsetzen -> deren Strecke
-//  2. Raum-Code vorhanden (Einladungslink/Eingabe) -> Strecke aus dem Raum-Code (alle im Raum fahren dieselbe Strecke)
-//  3. sonst zufällig. Die Fahrtrichtung wird bei jedem frischen Start zufällig vergeben.
-const ROUTE_KEYS=Object.keys(ROUTES);
-const cleanRoom=r=>String(r||"").toUpperCase().replace(/[^A-Z0-9-]/g,"").slice(0,20);
-function routeForRoom(r){r=cleanRoom(r);if(!r)return null;let h=2166136261;for(let i=0;i<r.length;i++){h^=r.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return ROUTE_KEYS[h%ROUTE_KEYS.length]}
-function currentRoom(){let r="";try{r=new URLSearchParams(location.search).get("raum")||localStorage.getItem("mp-room")||""}catch(e){}return cleanRoom(r)}
-const ROUTE_ID=(()=>{let id=null,keep=false,nx=null;
- try{keep=!!localStorage.getItem("pyhrn-resume");id=localStorage.getItem("pyhrn-route");nx=localStorage.getItem("pyhrn-route-next");if(nx)localStorage.removeItem("pyhrn-route-next")}catch(e){}
- if(keep&&ROUTES[id])return id;
- const rr=routeForRoom(currentRoom());
- if(rr)id=rr;else if(ROUTES[nx])id=nx;else id=ROUTE_KEYS[Math.floor(Math.random()*ROUTE_KEYS.length)];
- try{localStorage.setItem("pyhrn-route",id)}catch(e){}
- try{history.replaceState(null,"",location.pathname+location.search+(Math.random()<.5?"#rueck":""))}catch(e){}
- return id})();
-function neueStrecke(){const k=ROUTE_KEYS.filter(i=>i!==ROUTE_ID),id=k.length?k[Math.floor(Math.random()*k.length)]:ROUTE_ID;
- try{localStorage.setItem("pyhrn-route-next",id)}catch(e){}try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}location.reload()}
+
+// strecken_extra.js – weitere Strecken (VOR streckenwahl.js laden, NACH strecken.js)
+// Alle Werte stilisiert/geschätzt (km, Seehöhen, Fahrplan) – nicht für den Betrieb gedacht.
+window.EXTRA_ROUTES={
+brenner:{name:"Brennerbahn",bl:"Tirol",info:"Innsbruck Hbf – Brenner (Tirol)",km:36.6,t0:450,
+ st:[["Innsbruck Hbf",0,574,2,0,0],["Patsch",7,736,2,9,9.5],["Matrei am Brenner",14.5,900,2,18,18.5],["Steinach in Tirol",21.5,1048,2,26,26.5],["Gries am Brenner",28.5,1170,2,34,34.5],["Brenner",36.6,1371,2,43,43]],
+ prof:[],lim:[[0,60],[2,100],[6,80],[12,100],[27,80],[34,70]],dbl:[[0,36.6]],tu:[],tunn:[],xsd:[],ploop:[],
+ blk:[4,10,17,24,31],ek:[],river:[[1,12]],road:[[0,36]],
+ rex:/Innsbruck|Steinach|Brenner/,big:/Innsbruck|Steinach|Brenner/,
+ geo:[[0,47.2634,11.4005],[7,47.216,11.429],[14.5,47.128,11.456],[21.5,47.078,11.46],[28.5,47.02,11.47],[36.6,47.0027,11.508]]},
+
+rheintal:{name:"Rheintalbahn",bl:"Vorarlberg",info:"Bregenz – Feldkirch (Vorarlberg)",km:33,t0:420,
+ st:[["Bregenz",0,398,2,0,0],["Lauterach",6.5,410,2,8,8.5],["Dornbirn",13,437,2,15,15.5],["Hohenems",19,432,2,22,22.5],["Götzis",25,425,2,28,28.5],["Feldkirch",33,459,2,36,36]],
+ prof:[],lim:[[0,60],[2,100],[7,120],[30,100],[32,60]],dbl:[[0,33]],tu:[],tunn:[],xsd:[],ploop:[],
+ blk:[4,10,16,22,28,31],ek:[9.5,16,22],river:[],road:[[0,33]],
+ rex:/Bregenz|Dornbirn|Feldkirch/,big:/Bregenz|Dornbirn|Feldkirch/,
+ geo:[[0,47.5066,9.737],[6.5,47.477,9.732],[13,47.414,9.738],[19,47.365,9.693],[25,47.332,9.645],[33,47.238,9.597]]},
+
+wachau:{name:"Wachaubahn",bl:"Niederösterreich",info:"Krems a.d. Donau – Melk (Donauuferbahn, Welterbe Wachau)",km:36,t0:540,
+ st:[["Krems an der Donau",0,193,2,0,0],["Dürnstein-Oberloiben",7.5,195,2,9,9.5],["Weißenkirchen",12.5,196,2,15,15.5],["Spitz an der Donau",17,198,2,20,20.5],["Aggsbach Markt",25,202,2,29,29.5],["Schönbühel-Aggstein",29,205,2,34,34.5],["Melk",36,214,2,41,41]],
+ prof:[],lim:[[0,60],[3,80],[34,60]],dbl:[],tu:[],tunn:[],xsd:[],ploop:[],
+ blk:[5,10,15,22,27,32],ek:[3,8.5,14,19,24,31.5],river:[[1,35]],road:[[0,35]],
+ rex:/Krems|Spitz|Melk/,big:/Krems|Spitz|Melk/,
+ geo:[[0,48.4108,15.6035],[7.5,48.3935,15.526],[12.5,48.386,15.451],[17,48.3555,15.422],[25,48.2965,15.3945],[29,48.24,15.36],[36,48.2275,15.3305]]},
+
+kaernten:{name:"Kärntner Südbahn",bl:"Kärnten",info:"Villach Hbf – Klagenfurt Hbf (Wörthersee)",km:37,t0:480,
+ st:[["Villach Hbf",0,501,2,0,0],["Velden am Wörthersee",15,448,2,19,19.5],["Pörtschach am Wörthersee",24,440,2,25,25.5],["Krumpendorf",30,441,2,30.5,31],["Klagenfurt Hbf",37,446,2,37,37]],
+ prof:[],lim:[[0,60],[3,100],[10,120],[33,100],[35,60]],dbl:[[0,37]],tu:[],tunn:[],xsd:[],ploop:[],
+ blk:[4,10,16,22,28,33],ek:[3,5.5,12,19,26.5,33.5],river:[],road:[[0,37]],
+ rex:/Villach|Velden|Klagenfurt/,big:/Villach|Klagenfurt/,
+ geo:[[0,46.616,13.848],[15,46.612,14.042],[24,46.631,14.165],[30,46.642,14.241],[37,46.616,14.313]]},
+
+ostbahn:{name:"Ostbahn",bl:"Burgenland",info:"Bruck a.d. Leitha – Nickelsdorf (NÖ/Burgenland)",km:31,t0:510,
+ st:[["Bruck an der Leitha",0,160,2,0,0],["Parndorf",14,156,2,10,10.5],["Gattendorf",25,140,2,18,18.5],["Nickelsdorf",31,134,2,24,24]],
+ prof:[],lim:[[0,80],[3,120],[12,160],[27,120],[29,60]],dbl:[[0,31]],tu:[],tunn:[],xsd:[],ploop:[],
+ blk:[4,9,15,20,24,28],ek:[5,8,12,17,22],river:[],road:[[0,31]],
+ rex:/Bruck|Parndorf|Nickelsdorf/,big:/Bruck|Nickelsdorf/,
+ geo:[[0,48.024,16.777],[14,48,16.865],[25,47.95,17],[31,47.937,17.054]]},
+
+murtal:{name:"Südbahn Graz–Bruck",bl:"Steiermark",info:"Graz Hbf – Bruck a.d. Mur (Murtal)",km:51,t0:495,
+ st:[["Graz Hbf",0,353,2,0,0],["Gratkorn",12,378,2,13,13.5],["Peggau-Deutschfeistritz",17,392,2,18,18.5],["Frohnleiten",24,417,2,25,25.5],["Mixnitz-Bärenschützklamm",33,441,2,34,34.5],["Bruck an der Mur",51,489,2,52,52]],
+ prof:[],lim:[[0,60],[3,100],[8,120],[26,100],[34,120],[48,100]],dbl:[[0,51]],tu:[],tunn:[],xsd:[],ploop:[],
+ blk:[4,9,14,20,28,37,43,47],ek:[3.5,6,10,15.5,21,29,40,45],river:[[10,50]],road:[[0,50]],
+ rex:/Graz|Frohnleiten|Bruck/,big:/Graz|Bruck/,
+ geo:[[0,47.072,15.417],[12,47.128,15.334],[17,47.193,15.346],[24,47.276,15.319],[33,47.35,15.355],[51,47.409,15.274]]},
+
+wien:{name:"Südbahn Wien–Wr. Neustadt",bl:"Wien/Niederösterreich",info:"Wien Hbf – Wiener Neustadt Hbf",km:52,t0:465,
+ st:[["Wien Hbf",0,190,2,0,0],["Wien Meidling",4,198,2,5,5.5],["Mödling",14,240,2,14,14.5],["Baden",25,224,2,24,24.5],["Bad Vöslau",31,260,2,29,29.5],["Wiener Neustadt Hbf",52,265,2,46,46]],
+ prof:[],lim:[[0,60],[3,80],[6,120],[25,140],[48,100],[50,60]],dbl:[[0,52]],tu:[],tunn:[],xsd:[],ploop:[],
+ blk:[2,6,10,18,22,28,34,40,44,49],ek:[40.5,45.5,48],river:[],road:[[0,52]],
+ rex:/Hbf|Meidling|Mödling|Baden|Neustadt/,big:/Hbf|Meidling|Baden|Neustadt/,
+ geo:[[0,48.185,16.376],[4,48.174,16.333],[14,48.086,16.287],[25,48.007,16.231],[31,47.969,16.216],[52,47.812,16.233]]}
+};
+
+// strecken_extra2.js – nach strecken_extra.js laden. Werte stilisiert, nicht für den Betrieb gedacht.
+window.EXTRA_ROUTES=window.EXTRA_ROUTES||{};
+Object.assign(window.EXTRA_ROUTES,{
+gesaeuse:{name:"Rudolfsbahn (Gesäuse)",bl:"Steiermark",info:"Selzthal – Hieflau durch das Gesäuse",km:45,t0:480,
+ st:[["Selzthal",0,639,2,0,0],["Admont",12,641,2,14,14.5],["Weng im Gesäuse",24,600,2,26,26.5],["Gstatterboden",33,574,2,35,35.5],["Hieflau",45,508,2,47,47]],
+ prof:[],lim:[[0,60],[3,100],[10,100],[21,80],[30,70],[40,80]],dbl:[],tu:[],tunn:[],xsd:[],ploop:[],
+ blk:[6,15,22,30,40],ek:[4,8,16,20,28,38],river:[[12,44]],road:[[12,44]],
+ rex:/Selzthal|Admont|Hieflau/,big:/Selzthal|Admont|Hieflau/,
+ geo:[[0,47.563,14.313],[12,47.574,14.46],[24,47.555,14.585],[33,47.565,14.65],[45,47.605,14.75]]},
+
+inntal:{name:"Inntalbahn",bl:"Tirol",info:"Innsbruck Hbf – Wörgl Hbf (Unterinntal)",km:67,t0:430,
+ st:[["Innsbruck Hbf",0,574,2,0,0],["Hall in Tirol",10,560,2,11,11.5],["Schwaz",28,535,2,27.5,28],["Jenbach",40,530,2,38,38.5],["Brixlegg",52,516,2,49,49.5],["Wörgl Hbf",67,511,2,63,63]],
+ prof:[],lim:[[0,60],[3,100],[8,140],[62,100],[65,60]],dbl:[[0,67]],tu:[],tunn:[],xsd:[],ploop:[],
+ blk:[4,9,15,21,27,33,39,45,51,57,62],ek:[],river:[[1,66]],road:[[0,66]],
+ rex:/Innsbruck|Schwaz|Jenbach|Wörgl/,big:/Innsbruck|Jenbach|Wörgl/,
+ geo:[[0,47.2634,11.4005],[10,47.283,11.51],[28,47.343,11.707],[40,47.389,11.779],[52,47.42,11.89],[67,47.485,12.064]]}
+});
+
+// streckenwahl.js – Streckenzuweisung für ganz Österreich
+// Ladereihenfolge: strecken.js → strecken_extra.js → streckenwahl.js → (Hauptskript)
+// In strecken.js muss dafür alles ab "// Streckenzuweisung beim Start:" GELÖSCHT werden (dieses Skript ersetzt es).
+//
+// Reihenfolge der Zuweisung:
+//  1. gespeicherte Fahrt fortsetzen            → deren Strecke
+//  2. Raum-Code (Link/Eingabe)                 → feste Strecke pro Raum (alle Mitspieler gleich)
+//  3. URL: ?strecke=tauern  oder  ?bl=tirol     → Wunschstrecke bzw. zufällig im Bundesland
+//  4. „Nächste Strecke“ (neueStrecke)          → vorab gezogene Strecke
+//  5. gleiche Browser-Sitzung (Neuladen)       → Strecke bleibt, Fahrtrichtung bleibt
+//  6. sonst: Zufallsbeutel – jede Strecke Österreichs kommt dran, bevor sich eine wiederholt
+Object.assign(ROUTES, window.EXTRA_ROUTES || {});
+const BL = {pyhrn:"Oberösterreich", semmering:"Niederösterreich/Steiermark", tauern:"Salzburg/Kärnten",
+  arlberg:"Tirol/Vorarlberg", westbahn:"Wien/Niederösterreich", salzkammergut:"Oberösterreich/Steiermark"};
+for (const k in ROUTES) ROUTES[k].bl = ROUTES[k].bl || BL[k] || "Österreich";
+
+const ROUTE_KEYS = Object.keys(ROUTES);
+const store = s => ({
+  get: k => { try { return s.getItem(k); } catch (e) { return null; } },
+  set: (k, v) => { try { s.setItem(k, v); } catch (e) {} },
+  del: k => { try { s.removeItem(k); } catch (e) {} }
+});
+const LS = store(localStorage), SS = store(sessionStorage);
+const jsonGet = (k, d) => { try { return JSON.parse(LS.get(k)) ?? d; } catch (e) { return d; } };
+
+const cleanRoom = r => String(r || "").toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 20);
+function routeForRoom(r) {
+  r = cleanRoom(r); if (!r) return null;
+  let h = 2166136261;
+  for (let i = 0; i < r.length; i++) { h ^= r.charCodeAt(i); h = Math.imul(h, 16777619) >>> 0; }
+  return ROUTE_KEYS[h % ROUTE_KEYS.length];
+}
+function currentRoom() {
+  let r = "";
+  try { r = new URLSearchParams(location.search).get("raum") || LS.get("mp-room") || ""; } catch (e) {}
+  return cleanRoom(r);
+}
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+
+// Zufallsbeutel: erst wenn alle Strecken gefahren/zugewiesen wurden, wird neu gemischt
+function drawFromBag(skip) {
+  let bag = jsonGet("oebb-bag", []).filter(k => ROUTES[k]);
+  if (!bag.length) {
+    bag = shuffle(ROUTE_KEYS.slice());
+    if (bag.length > 1 && bag[bag.length - 1] === skip) [bag[0], bag[bag.length - 1]] = [bag[bag.length - 1], bag[0]];
+  }
+  const id = bag.pop(); LS.set("oebb-bag", JSON.stringify(bag)); return id;
+}
+const routesIn = bl => ROUTE_KEYS.filter(k => ROUTES[k].bl.toLowerCase().includes(String(bl).toLowerCase()));
+
+const ROUTE_ID = (() => {
+  const q = new URLSearchParams(location.search);
+  const keep = !!LS.get("pyhrn-resume"), cur = LS.get("pyhrn-route"), nx = LS.get("pyhrn-route-next");
+  LS.del("pyhrn-route-next");
+  const want = q.get("strecke"), bl = q.get("bl"), blRoutes = bl ? routesIn(bl) : [], rr = routeForRoom(currentRoom()), ses = SS.get("oebb-route");
+  let id;
+  if (keep && ROUTES[cur]) id = cur;
+  else if (rr) id = rr;
+  else if (ROUTES[want]) id = want;
+  else if (blRoutes.length) id = blRoutes[Math.floor(Math.random() * blRoutes.length)];
+  else if (ROUTES[nx]) id = nx;
+  else if (ROUTES[ses]) id = ses;
+  else id = drawFromBag(cur);
+
+  // Fahrtrichtung nur bei neuer Zuweisung würfeln (oder per ?ri=rueck|hin vorgeben)
+  if (!keep && ses !== id) {
+    const ri = q.get("ri"), rueck = ri === "rueck" ? true : ri === "hin" ? false : Math.random() < .5;
+    try { history.replaceState(null, "", location.pathname + location.search + (rueck ? "#rueck" : "")); } catch (e) {}
+  }
+  LS.set("pyhrn-route", id); SS.set("oebb-route", id);
+  const seen = jsonGet("oebb-seen", []); if (!seen.includes(id)) LS.set("oebb-seen", JSON.stringify(seen.concat(id)));
+  return id;
+})();
+
+// „Nächste Strecke zuweisen“: aus dem Beutel, nie dieselbe wie jetzt
+function neueStrecke() {
+  LS.set("pyhrn-route-next", drawFromBag(ROUTE_ID)); SS.del("oebb-route");
+  try { history.replaceState(null, "", location.pathname + location.search); } catch (e) {}
+  location.reload();
+}
 // Raum gewechselt: gehört der Raum zu einer anderen Strecke, mit dieser neu laden
-function raumWechsel(r){const t=routeForRoom(r);if(t&&t!==ROUTE_ID){try{localStorage.setItem("mp-room",cleanRoom(r));localStorage.removeItem("pyhrn-resume")}catch(e){}
- const u=new URL(location.href);u.searchParams.set("raum",cleanRoom(r));u.hash="";location.href=u.href;return true}return false}
+function raumWechsel(r) {
+  const t = routeForRoom(r);
+  if (t && t !== ROUTE_ID) {
+    LS.set("mp-room", cleanRoom(r)); LS.del("pyhrn-resume"); SS.del("oebb-route");
+    const u = new URL(location.href); u.searchParams.set("raum", cleanRoom(r)); u.hash = ""; location.href = u.href; return true;
+  }
+  return false;
+}
+
+// Österreich-Übersicht im Startmenü: welche Strecken sind schon befahren?
+(() => {
+  const host = document.getElementById("log"); if (!host) return;
+  const seen = jsonGet("oebb-seen", []), box = document.createElement("div");
+  box.style.cssText = "margin:10px 0;padding:10px 12px;border:1px solid #38404d;border-radius:8px;font-size:13px";
+  const h = document.createElement("div"); h.style.cssText = "font-weight:700;margin-bottom:6px";
+  h.textContent = "Streckennetz Österreich · " + seen.filter(k => ROUTES[k]).length + " / " + ROUTE_KEYS.length + " befahren";
+  box.appendChild(h);
+  const row = document.createElement("div"); row.style.cssText = "display:flex;flex-wrap:wrap;gap:6px";
+  for (const k of ROUTE_KEYS) {
+    const c = document.createElement("span"), on = k === ROUTE_ID, done = seen.includes(k);
+    c.textContent = (on ? "▶ " : done ? "✓ " : "○ ") + ROUTES[k].name + " · " + ROUTES[k].bl;
+    c.style.cssText = "padding:3px 8px;border-radius:12px;border:1px solid " + (on ? "#c8102e" : "#475163") + ";background:" + (on ? "rgba(200,16,46,.2)" : "#232a35") + ";opacity:" + (done || on ? 1 : .65);
+    row.appendChild(c);
+  }
+  box.appendChild(row); host.before(box);
+})();
