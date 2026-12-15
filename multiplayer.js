@@ -1,39 +1,36 @@
-// ================= Mehrspieler über Supabase Realtime + Österreich-Karte =================
+// ================= Mehrspieler über Supabase Realtime + Radar (alle Strecken) =================
 // Einmal eintragen, dann müssen Mitspieler nichts mehr eingeben (Publishable/anon Key ist öffentlich, NIE den Secret/service_role Key!)
-const MP_URL = "https://eniedfyokvxwdicdptxc.supabase.co/";   // z. B. "https://abcdefgh.supabase.co"
-const MP_KEY = "sb_publishable__p3gaXipYcvv0w6zG7NN-w_SuFbM1Z9";   // z. B. "sb_publishable_..."
+const MP_URL = "https://eniedfyokvxwdicdptxc.supabase.co/";
+const MP_KEY = "sb_publishable__p3gaXipYcvv0w6zG7NN-w_SuFbM1Z9";
 (function () {
 "use strict";
-const LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js",
-      LJS = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js",
-      LCSS = "https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css";
-// Bahnhöfe: [km ab Linz, Breite, Länge] – ungefähre Lage, für die Kartenanzeige
-const GEO = [[0,48.2903,14.2911],[3.25,48.267,14.277],[4.932,48.254,14.269],[6.663,48.240,14.262],[8.146,48.2216,14.238],[10.298,48.208,14.258],
- [12.423,48.191,14.258],[15.57,48.165,14.250],[18.878,48.137,14.229],[22.652,48.107,14.204],[27.927,48.065,14.196],[32.424,48.053,14.131],
- [40.321,47.989,14.120],[42.071,47.975,14.128],[46.125,47.940,14.120],[50.538,47.905,14.124],[53.328,47.879,14.133],[60.459,47.828,14.157],
- [64.182,47.803,14.140],[67.758,47.758,14.158],[75.566,47.710,14.230],[79.58,47.712,14.285],[81.724,47.722,14.328],[87.422,47.664,14.340],
- [91.02,47.637,14.336],[98.001,47.585,14.364],[104.2,47.563,14.313]];
-const FARBEN = ["#1565c0","#2e7d32","#ef6c00","#6a1b9a","#00838f","#ad1457","#5d4037","#f9a825"];
-const geo = k => { k = clamp(k, 0, KM); let i = 1; while (i < GEO.length - 1 && GEO[i][0] < k) i++;
-  const a = GEO[i-1], b = GEO[i], t = (k - a[0]) / (b[0] - a[0]); return [a[1] + (b[1]-a[1])*t, a[2] + (b[2]-a[2])*t]; };
-const ort = k => { // nächster Bahnhof, unabhängig von der eigenen Fahrtrichtung
-  let best, d = 1e9; for (const s of ST) { const c = REV ? KM - s.km : s.km; if (Math.abs(c-k) < d) { d = Math.abs(c-k); best = s.n; } } return best; };
+const LIB = "https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js";
+const FARBEN = ["#4fc3f7","#ffb74d","#ba68c8","#f06292","#4db6ac","#fff176","#a1887f","#90caf9"];
+const TAU = Math.PI * 2;
+
+// Position (Breite/Länge) auf einer beliebigen Strecke aus km
+const geoOn = (r, k) => { const G = ROUTES[r].geo; k = clamp(k, 0, ROUTES[r].km); let i = 1;
+  while (i < G.length - 1 && G[i][0] < k) i++;
+  const a = G[i-1], b = G[i], t = b[0] === a[0] ? 0 : (k - a[0]) / (b[0] - a[0]); return [a[1] + (b[1]-a[1])*t, a[2] + (b[2]-a[2])*t]; };
+const ortOn = (r, k) => { let best = "", d = 1e9; for (const s of ROUTES[r].st) if (Math.abs(s[1]-k) < d) { d = Math.abs(s[1]-k); best = s[0]; } return best; };
 const lsGet = k => { try { return localStorage.getItem(k) || ""; } catch (e) { return ""; } };
 const lsSet = (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} };
 const q = new URLSearchParams(location.search);
 const ich = Math.random().toString(36).slice(2, 10);
-const peers = new Map();
-let sb, ch, online = false, lastSend = 0, map, meM, mapOpen = true, follow = true, lastT = performance.now();
+const peers = new Map();   // Mitspieler im selben Raum (3D-Züge)
+const RR = new Map();      // alle Spieler auf allen Strecken (Radar)
+let sb, ch, rch = null, online = false, radarOn = false, lastSend = 0, lastRadar = 0, mapOpen = true, mode = "alle", lastT = performance.now();
 
 // ---------- Oberfläche ----------
 const css = document.createElement("style");
 css.textContent = `#mpbox{display:grid;grid-template-columns:auto 1fr;gap:6px 12px;align-items:center;margin:8px 0;padding:10px;border:1px solid #38404d;border-radius:6px}
 #mpbox input{background:#232a35;color:#eef;border:1px solid #475163;border-radius:5px;padding:6px;font:inherit;min-width:0;user-select:text}
 #mpbox button{background:#232a35;color:#eef;border:1px solid #475163;border-radius:5px;padding:6px;font:inherit;cursor:pointer}
-#mppan{right:10px;top:190px;width:320px;padding:6px;z-index:5;font-size:12px}#mpmap{height:260px;border-radius:4px;background:#2a313d;color:#111}
-#mplist{max-height:90px;overflow:auto;margin-top:4px;line-height:1.5}#mplist div{cursor:pointer}
-#mppan.big{left:5vw;right:5vw;top:5vh;width:auto;z-index:8}#mppan.big #mpmap{height:70vh}
-#mpbar{display:flex;gap:4px;margin-bottom:4px;align-items:center}#mpbar span{flex:1}
+#mppan{right:10px;top:190px;width:340px;padding:6px;z-index:5;font-size:12px}
+#mpradar{width:100%;height:260px;border-radius:4px;background:#04120a;display:block}
+#mplist{max-height:100px;overflow:auto;margin-top:4px;line-height:1.5}
+#mppan.big{left:5vw;right:5vw;top:5vh;width:auto;z-index:8}#mppan.big #mpradar{height:70vh}
+#mpbar{display:flex;gap:4px;margin-bottom:4px;align-items:center}#mpbar span{flex:1;color:#7dff9a;font-family:"Courier New",monospace}
 #mpbar button{background:#232a35;color:#eef;border:1px solid #475163;border-radius:4px;padding:3px 8px;cursor:pointer}
 #mpchat{max-height:70px;overflow:auto;margin-top:4px}#mpform{display:flex;gap:4px;margin-top:4px}
 #mpform input{flex:1;min-width:0;background:#232a35;color:#eef;border:1px solid #475163;border-radius:4px;padding:4px;font:inherit;user-select:text}
@@ -41,24 +38,24 @@ css.textContent = `#mpbox{display:grid;grid-template-columns:auto 1fr;gap:6px 12
 #mpscores table{width:100%;border-collapse:collapse}#mpscores td{padding:2px 4px;border-top:1px solid #38404d}
 #mppan.top{z-index:10}
 #ov .b{min-width:0;width:100%}#ov .b>div:not(#mpbox){grid-template-columns:auto minmax(0,1fr)!important}#ov select,#mpbox input{width:100%;min-width:0}
-@media (max-width:820px),(max-height:520px){#mppan{top:calc(env(safe-area-inset-top,0px) + 110px);right:6px;width:44vw}#mpmap{height:22vh}#mplist{max-height:40px}#mpchat{max-height:34px}
-#mppan.big{left:6px;right:6px;width:auto}#mppan.big #mpmap{height:60vh}}`;
+@media (max-width:820px),(max-height:520px){#mppan{top:calc(env(safe-area-inset-top,0px) + 110px);right:6px;width:44vw}#mpradar{height:22vh}#mplist{max-height:40px}#mpchat{max-height:34px}
+#mppan.big{left:6px;right:6px;width:auto}#mppan.big #mpradar{height:60vh}}`;
 document.head.appendChild(css);
 
 const box = document.createElement("div"); box.id = "mpbox";
 box.innerHTML = `<b style="grid-column:1/-1">Mehrspieler (online)</b>
 <label>Dein Name</label><input id="mpname" maxlength="16" placeholder="z. B. Anna">
-<label>Raum-Code</label><input id="mproom" maxlength="20" placeholder="leer = allein fahren">
+<label>Raum-Code</label><input id="mproom" maxlength="20" placeholder="leer = allein fahren (Radar läuft trotzdem)">
 <label class="mpcfg">Supabase-URL</label><input class="mpcfg" id="mpurl" placeholder="https://….supabase.co">
 <label class="mpcfg">Publishable Key</label><input class="mpcfg" id="mpkey" placeholder="sb_publishable_… oder anon key">
 <button id="mpnew" type="button">Neuer Raum</button><button id="mplink" type="button">Einladungslink kopieren</button>
 <label>Spieler-Code</label><input id="mpcode" maxlength="40" title="Geheim halten. Auf einem anderen Gerät eingeben, um dort weiterzufahren.">
-<button id="mpwo" type="button" style="grid-column:1/-1">🗺 Wo sind die anderen?</button><div id="mpcloud" style="grid-column:1/-1"></div>
+<button id="mpwo" type="button" style="grid-column:1/-1">📡 Radar öffnen – wer fährt wo?</button><div id="mpcloud" style="grid-column:1/-1"></div>
 <button id="mptop" type="button" style="grid-column:1/-1">🏆 Bestenliste anzeigen</button><div id="mpscores" style="grid-column:1/-1"></div>
 <small id="mpstat" style="grid-column:1/-1;color:#9fd0ff"></small>`;
 $("go").parentElement.before(box);
 const E = id => box.querySelector("#" + id), fzSel = $("fz"), abSel = $("ab");
-for (const ev of ["keydown", "keyup"]) box.addEventListener(ev, e => e.stopPropagation()); // Tippen steuert nicht den Zug
+for (const ev of ["keydown", "keyup"]) box.addEventListener(ev, e => e.stopPropagation());
 E("mpname").value = lsGet("mp-name");
 E("mproom").value = q.get("raum") || lsGet("mp-room");
 E("mpurl").value = MP_URL || q.get("sb") || lsGet("mp-url");
@@ -66,10 +63,10 @@ E("mpkey").value = MP_KEY || q.get("k") || lsGet("mp-key");
 if (MP_URL && MP_KEY) box.querySelectorAll(".mpcfg").forEach(e => e.style.display = "none");
 
 const pan = document.createElement("div"); pan.id = "mppan"; pan.className = "p hide";
-pan.innerHTML = `<div id="mpbar"><span id="mphead">Mehrspieler</span><button id="mpall" title="Alle zeigen">Alle</button><button id="mpbig" title="Groß/klein">⛶</button><button id="mpx" title="Karte schließen (O)">✕</button></div><div id="mpmap"></div><div id="mplist"></div><div id="mpchat"></div><form id="mpform"><input id="mpmsg" maxlength="80" autocomplete="off" placeholder="Nachricht … (Enter)"><button>Senden</button></form>`;
+pan.innerHTML = `<div id="mpbar"><span id="mphead">RADAR</span><button id="mpall" title="Ganz Österreich / nur meine Strecke">Alle</button><button id="mpbig" title="Groß/klein">⛶</button><button id="mpx" title="Radar schließen (O)">✕</button></div><canvas id="mpradar"></canvas><div id="mplist"></div><div id="mpchat"></div><form id="mpform"><input id="mpmsg" maxlength="80" autocomplete="off" placeholder="Raum-Nachricht … (Enter)"><button>Senden</button></form>`;
 document.body.appendChild(pan);
 
-const status = t => { E("mpstat").textContent = t; $("mphead").textContent = t; };
+const status = t => { E("mpstat").textContent = t; };
 const room = () => E("mproom").value.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 20);
 const myName = () => E("mpname").value.trim().slice(0, 16) || "Lok " + ich.slice(0, 3).toUpperCase();
 function secretKey(k) { if (k.startsWith("sb_secret_")) return true;
@@ -84,13 +81,13 @@ function config() {
 
 E("mpnew").onclick = () => { E("mproom").value = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join(""); connect(); };
 E("mproom").onchange = () => connect();
-E("mpurl").onchange = E("mpkey").onchange = () => { lsSet("mp-url", E("mpurl").value.trim()); const c = config(); if (c) lsSet("mp-key", c.key); connect(); cloudStand(); };
+E("mpurl").onchange = E("mpkey").onchange = () => { lsSet("mp-url", E("mpurl").value.trim()); const c = config(); if (c) lsSet("mp-key", c.key); connect(); connectRadar(); cloudStand(); };
 E("mpname").onchange = () => lsSet("mp-name", E("mpname").value);
 E("mplink").onclick = () => {
   const c = config(); if (!c) return; if (!room()) E("mpnew").click();
   const u = new URL(location.href); u.search = ""; u.searchParams.set("raum", room());
   if (!(MP_URL && MP_KEY)) { u.searchParams.set("sb", c.url); u.searchParams.set("k", c.key); }
-  const fertig = () => status(u.protocol === "file:" ? "Achtung: file://-Link geht nur auf deinem Gerät – Spiel erst online stellen!" : "Link kopiert – an Mitspieler schicken");
+  const fertig = () => status(u.protocol === "file:" ? "Achtung: file://-Link geht nur auf deinem Gerät – Spiel erst online stellen!" : "Link kopiert – an Mitspieler schicken (Raum gilt je Strecke, der Radar zeigt alle)");
   navigator.clipboard ? navigator.clipboard.writeText(u.href).then(fertig, () => prompt("Link kopieren:", u.href)) : prompt("Link kopieren:", u.href);
 };
 
@@ -98,36 +95,60 @@ E("mplink").onclick = () => {
 const loaded = {};
 const script = src => loaded[src] || (loaded[src] = new Promise((ok, no) => { const s = document.createElement("script"); s.src = src; s.onload = ok;
   s.onerror = () => { delete loaded[src]; s.remove(); no(new Error(src)); }; document.head.appendChild(s); }));
+let sbId = "";
+function client(c) { if (!sb || sbId !== c.url + c.key) { sbId = c.url + c.key; sb = window.supabase.createClient(c.url, c.key, { auth: { persistSession: false } }); }
+  return sb; }
+const eingerichtet = () => !!(E("mpurl").value.trim() && E("mpkey").value.trim());
 
+// ---------- Raum (3D-Züge der Mitspieler, Chat, Hupe) ----------
 async function connect() {
   const r = room();
   lsSet("mp-room", r); lsSet("mp-url", E("mpurl").value.trim());
   if (ch) { send("tschuess", {}); sb.removeChannel(ch); ch = null; online = false; }
   [...peers.keys()].forEach(drop);
-  if (!r) { E("mpstat").textContent = ""; $("mphead").textContent = "Alle Spieler"; return; }
+  if (!r) return;
   const c = config(); if (!c) return;
   lsSet("mp-key", c.key);
   status("Verbinde …");
   try { await script(LIB); } catch (e) { return status("Supabase-Bibliothek nicht ladbar (Internet?)"); }
-  if (r !== room() || ch) return; // inzwischen geändert
-  sb = client(c);
-  ch = sb.channel("pyhrn:" + r, { config: { broadcast: { self: false } } });
+  if (r !== room() || ch) return;
+  client(c);
+  ch = sb.channel("pyhrn:" + ROUTE_ID + ":" + r, { config: { broadcast: { self: false } } });
   ch.on("broadcast", { event: "pos" }, m => receive(m.payload))
     .on("broadcast", { event: "chat" }, m => chatIn(m.payload))
     .on("broadcast", { event: "hupe" }, m => hupeIn(m.payload))
     .on("broadcast", { event: "tschuess" }, m => drop(String(m.payload && m.payload.id)))
     .subscribe(s => {
       online = s === "SUBSCRIBED";
-      if (online) { status("Raum " + r + " · verbunden"); lastSend = 0; }
+      if (online) { status("Raum " + r + " (" + RT.name + ") · verbunden"); lastSend = 0; }
       else if (s === "CHANNEL_ERROR" || s === "TIMED_OUT") status("Keine Verbindung – URL/Key prüfen, „Allow public access“ in Realtime aktiv?");
     });
-  openMap();
 }
 
-let sbId = "";
-function client(c) { // ein Client je Projekt
-  if (!sb || sbId !== c.url + c.key) { sbId = c.url + c.key; sb = window.supabase.createClient(c.url, c.key, { auth: { persistSession: false } }); }
-  return sb; }
+// ---------- Radar-Kanal (alle Spieler, alle Strecken) ----------
+async function connectRadar() {
+  if (rch || !eingerichtet()) return;
+  const c = config(); if (!c) return;
+  try { await script(LIB); } catch (e) { return status("Supabase-Bibliothek nicht ladbar (Internet?)"); }
+  if (rch) return;
+  client(c);
+  rch = sb.channel("pyhrn-radar", { config: { broadcast: { self: false } } });
+  rch.on("broadcast", { event: "r" }, m => radarIn(m.payload))
+     .on("broadcast", { event: "bye" }, m => RR.delete(String(m.payload && m.payload.id)))
+     .subscribe(s => { radarOn = s === "SUBSCRIBED"; if (radarOn) lastRadar = 0; });
+}
+function radarIn(m) {
+  if (!m || typeof m.id !== "string" || !ROUTES[m.r] || !Number.isFinite(m.km) || !Number.isFinite(m.v)) return;
+  let p = RR.get(m.id);
+  if (!p) { if (RR.size >= 60) return; p = { farbe: FARBEN[RR.size % FARBEN.length], shown: m.km, lit: 0 }; RR.set(m.id, p); }
+  Object.assign(p, { rp: typeof m.rp === "string" ? m.rp : "", n: String(m.n).slice(0, 16), r: m.r, km: clamp(m.km, 0, ROUTES[m.r].km), v: clamp(m.v, 0, 600), d: m.d === -1 ? -1 : 1, a: !!m.a, seen: performance.now() });
+  if (Math.abs(p.shown - p.km) > .5) p.shown = p.km;
+}
+function sendRadar() {
+  if (!rch || !radarOn) return;
+  rch.send({ type: "broadcast", event: "r", payload: { id: ich, n: myName(), r: ROUTE_ID, rp, km: +clamp(myKm(), 0, KM).toFixed(3),
+    v: S.started && !S.paused ? +(S.v * S.ts).toFixed(1) : 0, d: REV ? -1 : 1, a: S.started ? 1 : 0 } });
+}
 
 // ---------- Chat und Hupe ----------
 let lastChat = 0, lastHupe = 0;
@@ -143,17 +164,19 @@ pan.querySelector("#mpform").onsubmit = e => { e.preventDefault(); const i = pan
   lastChat = performance.now(); send("chat", { t }); chatLine("Du", t); i.value = ""; i.blur(); };
 for (const ev of ["keydown", "keyup"]) pan.querySelector("#mpmsg").addEventListener(ev, e => e.stopPropagation());
 
-// ---------- Fortschritt + letzte Positionen (auch ohne Raum) ----------
+// ---------- Fortschritt in der Cloud ----------
 const neuerCode = () => Array.from(crypto.getRandomValues(new Uint8Array(20)), b => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join("");
-let code = lsGet("mp-code"), pid = "", alle = [], lastSave = 0, lastList = 0, fertigGemeldet = false;
+let code = lsGet("mp-code"), pid = "", lastSave = 0, fertigGemeldet = false;
 if (code.length < 16) { code = neuerCode(); lsSet("mp-code", code); }
 E("mpcode").value = code;
-const eingerichtet = () => !!(E("mpurl").value.trim() && E("mpkey").value.trim());
 const sqlFehler = e => /spieler|schema cache|does not exist/i.test(e.message) ? "Bitte die neue supabase.sql im SQL Editor ausführen" : "Speichern: " + e.message;
-function spielstand() { // nutzt das Speichern des Spiels, ohne Zugangsdaten in die Cloud zu schicken
+function spielstand() {
   if (typeof window.SAVE !== "function") return null;
-  window.SAVE(); try { const d = JSON.parse(localStorage.getItem("pyhrn-save"));
+  window.SAVE(); try { const d = JSON.parse(localStorage.getItem(SV));
     for (const k in d.cfg) if (k.startsWith("mp")) delete d.cfg[k]; return d; } catch (e) { return null; } }
+async function db() { const c = config(); if (!c) return null;
+  try { await script(LIB); } catch (e) { status("Supabase-Bibliothek nicht ladbar (Internet?)"); return null; }
+  return client(c); }
 async function cloudSave() {
   if (!S.started || !eingerichtet() || fertigGemeldet) return;
   lastSave = performance.now();
@@ -163,15 +186,7 @@ async function cloudSave() {
   if (error) return status(sqlFehler(error));
   pid = data; if (fertig) fertigGemeldet = true;
 }
-async function ladeAlle() {
-  if (!eingerichtet()) return;
-  lastList = performance.now();
-  const c = await db(); if (!c) return;
-  const { data, error } = await c.rpc("spieler_liste");
-  if (error) return status(sqlFehler(error));
-  alle = data; draw();
-}
-async function cloudStand() { // gespeicherten Fortschritt im Startmenü anbieten
+async function cloudStand() {
   const out = E("mpcloud"); out.textContent = "";
   if (!eingerichtet() || S.started) return;
   const c = await db(); if (!c) return;
@@ -179,26 +194,22 @@ async function cloudStand() { // gespeicherten Fortschritt im Startmenü anbiete
   if (error) { out.textContent = sqlFehler(error); return; }
   const z = data && data[0]; if (!z) return;
   pid = z.id; const d = z.spielstand; if (!d || !d.S) return;
+  const rid = d.route && ROUTES[d.route] ? d.route : "pyhrn";
   const b = document.createElement("button"); b.type = "button";
-  b.textContent = "☁ Gespeicherten Fortschritt fortsetzen: km " + (d.S.x / 1000).toFixed(1) + (d.rev ? " (Gegenrichtung)" : "") + " · " + d.date;
-  b.onclick = () => { try { localStorage.setItem("pyhrn-save", JSON.stringify(d)); localStorage.setItem("pyhrn-resume", "1"); }
+  b.textContent = "☁ Fortschritt fortsetzen (" + ROUTES[rid].name + "): km " + (d.S.x / 1000).toFixed(1) + (d.rev ? " (Gegenrichtung)" : "") + " · " + d.date;
+  b.onclick = () => { try { localStorage.setItem("pyhrn-save-" + rid, JSON.stringify(d)); localStorage.setItem("pyhrn-route", rid); localStorage.setItem("pyhrn-resume", "1"); }
       catch (e) { out.textContent = "Browser erlaubt kein Speichern"; return; }
-    location.hash = d.rev ? "rueck" : ""; location.reload(); }; // das Spiel setzt nach dem Neuladen fort
+    location.hash = d.rev ? "rueck" : ""; location.reload(); };
   out.appendChild(b);
 }
 E("mpcode").onchange = () => { const v = E("mpcode").value.trim().toUpperCase();
   if (v.length < 16) { E("mpcode").value = code; return status("Spieler-Code braucht mindestens 16 Zeichen"); }
   code = v; pid = ""; lsSet("mp-code", code); cloudStand(); };
 E("mpwo").onclick = () => { if (!eingerichtet()) return status("Zuerst Supabase-URL und Key eintragen");
-  mapOpen = true; pan.classList.add("big", "top"); openMap(); ladeAlle(); draw(); };
-document.addEventListener("visibilitychange", () => { if (document.hidden) cloudSave(); });
-const wann = z => z.faehrt && z.alter_s < 60 ? "fährt gerade" : "zuletzt " + (z.alter_s < 3600 ? "vor " + Math.max(1, Math.round(z.alter_s / 60)) + " min"
-  : z.alter_s < 86400 ? "vor " + Math.round(z.alter_s / 3600) + " h" : "vor " + Math.round(z.alter_s / 86400) + " Tagen");
+  mapOpen = true; pan.classList.remove("hide"); pan.classList.add("big", "top"); connectRadar(); radarLoad(); };
+document.addEventListener("visibilitychange", () => { if (document.hidden) { cloudSave(); radarSave(); } });
 
 // ---------- Bestenliste ----------
-async function db() { const c = config(); if (!c) return null;
-  try { await script(LIB); } catch (e) { status("Supabase-Bibliothek nicht ladbar (Internet?)"); return null; }
-  return client(c); }
 const dbFehler = e => /bestenliste|schema cache|does not exist/i.test(e.message) ? "Tabelle fehlt – bitte supabase.sql im SQL Editor ausführen" : "Bestenliste: " + e.message;
 async function showScores() {
   const out = E("mpscores"); const s = await db(); if (!s) { out.textContent = E("mpstat").textContent; return; }
@@ -207,27 +218,26 @@ async function showScores() {
   if (error) { out.textContent = dbFehler(error); return; }
   if (!data.length) { out.textContent = "Noch keine Einträge – fahr bis zum Ziel!"; return; }
   const t = document.createElement("table");
-  data.forEach((z, i) => { const tr = t.insertRow(); for (const v of [i + 1 + ".", z.name, z.punkte + " P", z.fahrzeug, z.richtung > 0 ? "→ Selzthal" : "→ Linz", z.abschnitt]) tr.insertCell().textContent = v; });
+  data.forEach((z, i) => { const tr = t.insertRow(); for (const v of [i + 1 + ".", z.name, z.punkte + " P", z.fahrzeug, z.richtung > 0 ? "→ Ziel" : "→ Start", z.abschnitt]) tr.insertCell().textContent = v; });
   out.textContent = ""; out.appendChild(t);
 }
 E("mptop").onclick = showScores;
-$("go").addEventListener("click", () => { pan.classList.remove("big", "top"); follow = true; if (eingerichtet() && mapOpen) { openMap(); ladeAlle(); } setTimeout(cloudSave, 2000); });
+$("go").addEventListener("click", () => { pan.classList.remove("big", "top"); if (eingerichtet()) { connectRadar(); pan.classList.toggle("hide", !mapOpen); } setTimeout(cloudSave, 2000); setTimeout(radarSave, 2500); radarLoad(); });
 async function saveScore(punkte) {
   const zeile = { name: myName(), punkte, fahrzeug: VH.n, richtung: REV ? -1 : 1, fahrzeit_s: Math.round(S.t),
-    abschnitt: (abSel.selectedOptions[0] ? abSel.selectedOptions[0].textContent : "?").slice(0, 60) };
-  if (!(E("mpurl").value && E("mpkey").value)) return; // Supabase nicht eingerichtet
+    abschnitt: (RT.name + " · " + (abSel.selectedOptions[0] ? abSel.selectedOptions[0].textContent : "?")).slice(0, 60) };
+  if (!(E("mpurl").value && E("mpkey").value)) return;
   const s = await db(); if (!s) return;
   const { error } = await s.from("bestenliste").insert(zeile);
   msg(error ? dbFehler(error) : "🏆 " + punkte + " Punkte in der Bestenliste gespeichert", error ? "#ff6b62" : "#6fd47a");
 }
-// Bewertung am Ziel abfangen
 const report = window.REPORT;
 window.REPORT = function () { const html = report.apply(this, arguments), m = /(\d+) Punkte/.exec(html);
-  if (m) saveScore(+m[1]); cloudSave(); return html; };
+  if (m) saveScore(+m[1]); cloudSave(); radarSave(); return html; };
 
-// ---------- Senden / Empfangen ----------
+// ---------- Senden / Empfangen (Raum) ----------
 function send(event, payload) { if (ch && online) ch.send({ type: "broadcast", event, payload: Object.assign({ id: ich }, payload) }); }
-const myKm = () => REV ? KM - S.x / 1000 : S.x / 1000; // immer "km ab Linz", egal in welche Richtung man fährt
+const myKm = () => REV ? KM - S.x / 1000 : S.x / 1000; // immer "km ab Streckenanfang"
 function sendPos() {
   send("pos", { n: myName(), km: +clamp(myKm(), 0, KM).toFixed(4), v: S.started && !S.paused ? +(S.v * S.ts).toFixed(1) : 0,
     d: REV ? -1 : 1, pid, fz: fzSel.value, a: S.started ? 1 : 0 });
@@ -243,98 +253,147 @@ function receive(m) {
   if (p.shown === undefined || Math.abs(p.shown - p.km) > .5) p.shown = p.km;
 }
 function removeTrain(p) { if (p.tr) { p.tr.cars.forEach(c => sc.remove(c.g)); p.tr = null; } }
-function drop(id) { const p = peers.get(id); if (!p) return; removeTrain(p); if (p.marker) p.marker.remove(); peers.delete(id); }
+function drop(id) { const p = peers.get(id); if (!p) return; removeTrain(p); peers.delete(id); }
 
-// ---------- Karte ----------
-const label = t => { const e = document.createElement("span"); e.textContent = t; return e; }; // Namen nie als HTML
-const punkt = (k, farbe, name, seite = "right") => L.circleMarker(geo(k), { radius: 8, color: "#fff", weight: 2, fillColor: farbe, fillOpacity: 1 })
-  .bindTooltip(label(name), { permanent: true, direction: seite, offset: [seite === "left" ? -8 : 8, 0] }).addTo(map);
-async function openMap() {
-  pan.classList.toggle("hide", !mapOpen);
-  if (map) return setTimeout(() => map.invalidateSize(), 50);
-  if (!document.querySelector("link[data-mp]")) { const l = document.createElement("link"); l.rel = "stylesheet"; l.href = LCSS; l.dataset.mp = 1; document.head.appendChild(l); }
-  try { await script(LJS); } catch (e) { $("mpmap").textContent = "Karte nicht ladbar – die Liste unten funktioniert trotzdem."; return; }
-  if (map) return;
-  map = L.map("mpmap", { zoomControl: false });
-  L.tileLayer("https://maps{s}.wien.gv.at/basemap/geolandbasemap/normal/google3857/{z}/{y}/{x}.png",
-    { subdomains: "1234", maxZoom: 18, attribution: 'Karte: <a href="https://basemap.at" target="_blank">basemap.at</a>' }).addTo(map);
-  L.polyline(GEO.map(g => [g[1], g[2]]), { color: "#c8102e", weight: 4, opacity: .8 }).addTo(map);
-  map.fitBounds([[46.37, 9.53], [49.02, 17.16]]); // ganz Österreich
-  map.on("dragstart zoomstart", () => follow = false);
+// ---------- Gespeicherte Positionen (Tabelle "radar" in Supabase) ----------
+let rp = "", lastRSave = 0, lastRLoad = 0, saved = [], rFertig = false;
+const rFehler = e => /radar|schema cache|does not exist/i.test(e.message) ? "Bitte radar.sql im Supabase SQL Editor ausführen" : "Radar: " + e.message;
+async function radarSave(final) {
+  if (!S.started || !eingerichtet() || rFertig) return; lastRSave = performance.now();
+  const c = await db(); if (!c) return; const done = !!S.done;
+  const { data, error } = await c.rpc("radar_speichern", { p_code: code, p_name: myName(), p_strecke: ROUTE_ID,
+    p_km: +clamp(myKm(), 0, KM).toFixed(3), p_richtung: REV ? -1 : 1, p_faehrt: !done && !S.paused });
+  if (error) return status(rFehler(error));
+  rp = data; if (S.done) rFertig = true;
 }
-function showAll() { if (!map) return; follow = false;
-  const pts = [...(S.started ? [geo(myKm())] : []), ...[...peers.values()].map(p => geo(p.shown)), ...gespeicherte().map(z => geo(z.km))];
-  if (!pts.length) return;
-  map.fitBounds(L.latLngBounds(pts).pad(.3), { maxZoom: 13, animate: false }); }
-$("mpall").onclick = showAll;
-$("mpbig").onclick = () => { pan.classList.toggle("big"); if (map) setTimeout(() => { map.invalidateSize();
-  pan.classList.contains("big") ? map.fitBounds([[46.37, 9.53], [49.02, 17.16]]) : (follow = true); }, 60); };
+async function radarLoad() {
+  if (!eingerichtet()) return; lastRLoad = performance.now();
+  const c = await db(); if (!c) return;
+  const { data, error } = await c.rpc("radar_liste");
+  if (error) return status(rFehler(error));
+  saved = (data || []).filter(z => ROUTES[z.strecke]);
+}
+const wannR = z => z.faehrt && z.alter_s < 60 ? "fährt gerade" : "zuletzt " + (z.alter_s < 3600 ? "vor " + Math.max(1, Math.round(z.alter_s / 60)) + " min"
+  : z.alter_s < 86400 ? "vor " + Math.round(z.alter_s / 3600) + " h" : "vor " + Math.round(z.alter_s / 86400) + " Tagen");
+// nur wer weder ich noch live auf dem Radar ist
+const offline = () => saved.filter(z => z.id !== rp && ![...RR.values()].some(p => p.rp === z.id && p.a));
+
+// ---------- Radar ----------
+const cv = pan.querySelector("#mpradar");
+let sweepPrev = 0;
+function radarView(W, H) {
+  const rs = mode === "mine" ? [ROUTE_ID] : Object.keys(ROUTES);
+  let a = 90, b = -90, c = 180, d = -180;
+  for (const r of rs) for (const g of ROUTES[r].geo) { a = Math.min(a, g[1]); b = Math.max(b, g[1]); c = Math.min(c, g[2]); d = Math.max(d, g[2]); }
+  const la = (a + b) / 2, lo = (c + d) / 2, ck = Math.cos(la * Math.PI / 180);
+  const dh = Math.max(b - a, .08) * 1.3, dw = Math.max((d - c) * ck, .08) * 1.3;
+  return { la, lo, ck, sc: Math.min(H / dh, W / dw) };
+}
+function drawRadar(now) {
+  if (pan.classList.contains("hide")) return;
+  const dp = Math.min(devicePixelRatio || 1, 2), w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return;
+  if (cv.width !== Math.round(w * dp)) { cv.width = Math.round(w * dp); cv.height = Math.round(h * dp); }
+  const g = cv.getContext("2d"); g.setTransform(dp, 0, 0, dp, 0, 0);
+  const V = radarView(w, h), XY = (lat, lon) => [w / 2 + (lon - V.lo) * V.ck * V.sc, h / 2 - (lat - V.la) * V.sc];
+  const kmPx = 111.2 / V.sc, cx = w / 2, cy = h / 2, R = Math.hypot(w, h) / 2;
+  g.fillStyle = "#04120a"; g.fillRect(0, 0, w, h);
+  // Gitter und Entfernungsringe
+  g.strokeStyle = "rgba(60,255,120,.13)"; g.lineWidth = 1; g.fillStyle = "rgba(100,255,150,.45)"; g.font = "9px monospace"; g.textAlign = "left";
+  const raw = R * kmPx / 4, step = [5, 10, 25, 50, 100, 200].find(s => s >= raw) || 200;
+  for (let k = step; k / kmPx < R; k += step) { g.beginPath(); g.arc(cx, cy, k / kmPx, 0, TAU); g.stroke(); g.fillText(k + " km", cx + 3, cy - k / kmPx - 2); }
+  g.beginPath(); g.moveTo(cx, 0); g.lineTo(cx, h); g.moveTo(0, cy); g.lineTo(w, cy); g.stroke();
+  // Strecken
+  g.textAlign = "left";
+  for (const r in ROUTES) {
+    const mine = r === ROUTE_ID, G = ROUTES[r].geo;
+    g.strokeStyle = mine ? "rgba(90,255,150,.85)" : "rgba(60,200,110,.4)"; g.lineWidth = mine ? 2 : 1.4; g.beginPath();
+    G.forEach((p, i) => { const [x, y] = XY(p[1], p[2]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
+    const [lx, ly] = XY(G[0][1], G[0][2]);
+    g.fillStyle = mine ? "#9dffb8" : "rgba(120,230,160,.65)"; g.font = (mine ? "bold " : "") + "10px monospace"; g.fillText(ROUTES[r].name, lx + 5, ly - 5);
+    if (mine || mode === "mine") { g.fillStyle = "rgba(160,255,190,.9)"; for (const s of ROUTES[r].st) { if (s[3] !== 2) continue; const [sx, sy] = XY(...geoOn(r, s[1])); g.fillRect(sx - 1.5, sy - 1.5, 3, 3); if (mode === "mine") { g.font = "9px monospace"; g.fillText(s[0], sx + 4, sy + 3); } } }
+  }
+  // Sweep
+  const ang = (now / 1000 * 1.1) % TAU, adv = ((ang - sweepPrev) % TAU + TAU) % TAU; sweepPrev = ang;
+  for (let i = 0; i < 28; i++) { g.fillStyle = "rgba(60,255,120," + (0.2 * (1 - i / 28)).toFixed(3) + ")"; g.beginPath(); g.moveTo(cx, cy);
+    g.arc(cx, cy, R, ang - (i + 1) * .035, ang - i * .035); g.closePath(); g.fill(); }
+  g.strokeStyle = "rgba(120,255,160,.9)"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(ang) * R, cy + Math.sin(ang) * R); g.stroke();
+  // gespeicherte (nicht live) Spieler: graue Punkte
+  for (const z of offline()) { const [x, y] = XY(...geoOn(z.strecke, z.km)); g.globalAlpha = .7; g.fillStyle = "#78828f";
+    g.beginPath(); g.arc(x, y, 3.5, 0, TAU); g.fill(); g.font = "9px monospace"; g.textAlign = "left"; g.fillText(z.name + " · " + wannR(z), x + 7, y - 5); g.globalAlpha = 1; }
+  // Blips
+  const all = [];
+  for (const p of RR.values()) if (p.a && p.r) all.push(p);
+  if (S.started) all.push(ME());
+  for (const p of all) {
+    const [x, y] = XY(...geoOn(p.r, p.shown)), a = Math.atan2(y - cy, x - cx), since = ((ang - a) % TAU + TAU) % TAU;
+    if (since < adv + .06) p.lit = now;
+    const br = .4 + .6 * Math.exp(-(now - (p.lit || 0)) / 1800), me = p.me;
+    g.globalAlpha = br; g.fillStyle = me ? "#ffffff" : p.farbe; g.beginPath(); g.arc(x, y, me ? 4.5 : 4, 0, TAU); g.fill();
+    g.strokeStyle = me ? "#ff3b30" : p.farbe; g.lineWidth = 1.5;
+    const pr = ((now / 1000) % 2) / 2; g.globalAlpha = br * (1 - pr); g.beginPath(); g.arc(x, y, 5 + pr * 12, 0, TAU); g.stroke();
+    g.globalAlpha = Math.max(.65, br); g.font = "10px monospace"; g.fillStyle = me ? "#fff" : p.farbe; g.textAlign = "left";
+    g.fillText((me ? "Du" : p.n) + " " + Math.round(p.v * 3.6) + " km/h " + (p.d > 0 ? "→" : "←"), x + 8, y - 6);
+    g.globalAlpha = 1;
+  }
+  g.fillStyle = "rgba(120,255,160,.7)"; g.font = "10px monospace"; g.textAlign = "right";
+  g.fillText((radarOn ? "● online" : "○ offline") + " · " + (all.length) + " live · " + offline().length + " gespeichert", w - 6, h - 6);
+}
+const me_ = { me: true, farbe: "#fff", lit: 0, shown: 0 };
+function ME() { Object.assign(me_, { r: ROUTE_ID, shown: clamp(myKm(), 0, KM), v: S.paused ? 0 : S.v * S.ts, d: REV ? -1 : 1, n: "Du" }); return me_; }
+function radarList() {
+  if (pan.classList.contains("hide")) return;
+  const l = $("mplist"); l.textContent = "";
+  const rows = [];
+  if (S.started) rows.push({ p: ME(), c: "#ff6b62" });
+  for (const p of RR.values()) if (p.a) rows.push({ p, c: p.farbe });
+  rows.sort((a, b) => a.p.r < b.p.r ? -1 : 1);
+  for (const { p, c } of rows) { const e = document.createElement("div"); e.style.borderLeft = "4px solid " + c; e.style.paddingLeft = "6px";
+    const last = ROUTES[p.r].st; e.textContent = (p.me ? "Du" : p.n) + " · " + ROUTES[p.r].name + " · " + Math.round(p.v * 3.6) + " km/h → " + (p.d > 0 ? last[last.length - 1][0] : last[0][0]) + " · bei " + ortOn(p.r, p.shown); l.appendChild(e); }
+  for (const z of offline()) { const e = document.createElement("div"); e.style.borderLeft = "4px solid #78828f"; e.style.paddingLeft = "6px"; e.style.opacity = ".8";
+    e.textContent = z.name + " · " + ROUTES[z.strecke].name + " · " + wannR(z) + " · bei " + ortOn(z.strecke, z.km); l.appendChild(e); }
+  if (!rows.length && !saved.length) l.textContent = eingerichtet() ? "Noch niemand unterwegs." : "Zuerst im Startmenü Supabase eintragen.";
+  $("mphead").textContent = "RADAR · " + rows.length + " live";
+}
+$("mpall").onclick = () => { mode = mode === "alle" ? "mine" : "alle"; $("mpall").textContent = mode === "alle" ? "Alle" : "Meine"; };
+$("mpbig").onclick = () => pan.classList.toggle("big");
 function toggleMap() { if (!eingerichtet()) return msg("Zuerst im Startmenü Supabase eintragen", "#f0b24a");
-  mapOpen = !(mapOpen && !pan.classList.contains("hide")); pan.classList.remove("top"); if (!mapOpen) return pan.classList.add("hide"); openMap(); ladeAlle(); }
+  mapOpen = !(mapOpen && !pan.classList.contains("hide")); pan.classList.remove("top"); pan.classList.toggle("hide", !mapOpen); connectRadar(); radarLoad(); }
 $("mpx").onclick = toggleMap;
 addEventListener("keydown", e => { if (e.key.toLowerCase() === "o" && !e.repeat) toggleMap(); });
-{ const b = document.createElement("button"); b.textContent = "Mitspieler-Karte (O)"; b.onclick = toggleMap; $("ct").appendChild(b); }
+{ const b = document.createElement("button"); b.textContent = "Radar (O)"; b.onclick = toggleMap; $("ct").appendChild(b); }
 
-// gespeicherte Positionen ohne mich und ohne alle, die ohnehin live im Raum sind
-const gespeicherte = () => alle.filter(z => z.id !== pid && ![...peers.values()].some(p => p.pid === z.id));
-const alteMarker = new Map();
-function zeile(text, farbe, k) { const e = document.createElement("div");
-  e.style.borderLeft = "4px solid " + farbe; e.style.paddingLeft = "6px"; e.textContent = text;
-  e.onclick = () => { if (map) { follow = false; map.setView(geo(k), 13, { animate: false }); } };
-  $("mplist").appendChild(e); }
-const weg = k => { if (!S.started) return ""; const d = Math.abs(k - myKm()); return " · " + (d < 1 ? Math.round(d * 1000) + " m" : d.toFixed(1) + " km") + " entfernt"; };
-function draw() {
-  if (pan.classList.contains("hide")) return;
-  pan.querySelector("#mpform").style.display = ch ? "" : "none";
-  const rest = gespeicherte();
-  if (map) {
-    if (S.started) { if (!meM) meM = punkt(myKm(), "#c8102e", "Du", "left"); meM.setLatLng(geo(myKm())); }
-    for (const p of peers.values()) {
-      if (!p.marker) p.marker = punkt(p.shown, p.farbe, p.n);
-      p.marker.setLatLng(geo(p.shown)); p.marker.setTooltipContent(label(p.n));
-    }
-    for (const [id, m] of alteMarker) if (!rest.some(z => z.id === id)) { m.remove(); alteMarker.delete(id); }
-    for (const z of rest) {
-      let m = alteMarker.get(z.id);
-      if (!m) alteMarker.set(z.id, m = punkt(z.km, "#78828f", z.name));
-      m.setLatLng(geo(z.km)); m.setTooltipContent(label(z.name)); m.setStyle({ fillColor: wann(z) === "fährt gerade" ? "#2e7d32" : "#78828f" });
-    }
-    if (follow && S.started && !pan.classList.contains("big")) map.setView(geo(myKm()), 11, { animate: false });
-  }
-  $("mplist").textContent = "";
-  for (const p of peers.values())
-    zeile(p.n + " · " + (p.a ? Math.round(p.v * 3.6) + " km/h " + (p.d > 0 ? "→ Selzthal" : "→ Linz") : "im Startmenü") + " · bei " + ort(p.shown) + weg(p.shown), p.farbe, p.shown);
-  for (const z of rest)
-    zeile(z.name + " · " + wann(z) + " · bei " + ort(z.km) + " (km " + z.km.toFixed(1) + ")" + weg(z.km), wann(z) === "fährt gerade" ? "#2e7d32" : "#78828f", z.km);
-  if (!peers.size && !rest.length) $("mplist").textContent = "Noch keine anderen Spieler gespeichert.";
-}
-
-// Sendetakt wächst mit der Spielerzahl, damit das Gratis-Limit (100 Nachrichten/s) reicht
 setInterval(() => {
   const now = performance.now(), n = peers.size + 1;
   for (const [id, p] of peers) if (now - p.seen > 15000) drop(id);
+  for (const [id, p] of RR) if (now - p.seen > 12000) RR.delete(id);
   if (now - lastSend >= Math.max(1000, n * n / 60 * 1000)) { lastSend = now; sendPos(); }
+  if (now - lastRadar >= 2000) { lastRadar = now; sendRadar(); }
   if (S.started && now - lastSave >= (S.done ? 5000 : 20000)) cloudSave();
-  if (!pan.classList.contains("hide") && now - lastList >= 15000) ladeAlle();
-  draw();
+  if (S.started && now - lastRSave >= (S.done ? 5000 : 20000)) radarSave();
+  if (!pan.classList.contains("hide") && now - lastRLoad >= 15000) radarLoad();
+  radarList();
 }, 500);
-addEventListener("pagehide", () => send("tschuess", {}));
+addEventListener("pagehide", () => { radarSave(); send("tschuess", {}); if (rch && radarOn) rch.send({ type: "broadcast", event: "bye", payload: { id: ich } }); });
 
-// ---------- Züge der Mitspieler in der 3D-Welt ----------
+// ---------- Züge der Mitspieler in der 3D-Welt + Radar-Animation ----------
 function tick(now) {
   const dt = Math.min(1, (now - lastT) / 1000); lastT = now;
   if (HORN > 0 && now - lastHupe > 2500) { lastHupe = now; send("hupe", {}); }
   for (const p of peers.values()) {
-    const ziel = p.km + p.d * p.v * Math.min(5, (now - p.seen) / 1000) / 1000; // zwischen zwei Meldungen weiterrechnen
+    const ziel = p.km + p.d * p.v * Math.min(5, (now - p.seen) / 1000) / 1000;
     p.shown = clamp(p.shown + (ziel - p.shown) * Math.min(1, dt * 3), 0, KM);
     if (!p.a) { removeTrain(p); continue; }
     if (!p.tr) { SPEC["mp_" + p.fz] = VEH[p.fz][7]; p.tr = mkTrain("mp_" + p.fz); }
     const x = (REV ? KM - p.shown : p.shown) * 1000, dir = p.d * (REV ? -1 : 1);
-    place(p.tr, x, dir, m => PLAT(m) - 4.5, S.started); // Nebengleis, damit sich Züge nicht durchdringen
+    place(p.tr, x, dir, m => PLAT(m) - 4.5, S.started);
   }
+  for (const p of RR.values()) { const L = ROUTES[p.r].km, ziel = clamp(p.km + p.d * p.v * Math.min(5, (now - p.seen) / 1000) / 1000, 0, L);
+    p.shown = clamp(p.shown + (ziel - p.shown) * Math.min(1, dt * 3), 0, L); }
+  drawRadar(now);
   requestAnimationFrame(tick);
 }
 requestAnimationFrame(tick);
 if (room()) connect();
-cloudStand();
+if (eingerichtet()) { connectRadar(); cloudStand(); }
 })();
