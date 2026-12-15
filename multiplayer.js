@@ -105,13 +105,19 @@ authUI.innerHTML = `
       <button id="mprelease" type="button">Freigeben</button>
     </div>
     <div id="mpassignments" style="margin:7px 0;color:#c5d3e2">Lade Besetzungen …</div>
+    <div id="mpbetrieb" style="margin:8px 0;padding:8px;border:1px solid #405064;border-radius:6px;background:#111a24">
+      <b>Österreichweite Betriebsübersicht</b>
+      <small style="display:block;color:#aab8c8;margin:3px 0 6px">Live-Zugmeldungen angemeldeter Spieler · Positionen sind Simulationsdaten, keine amtliche Zuglaufmeldung.</small>
+      <div id="mpbetriebstatus" style="color:#9fd0ff">Warte auf Zugmeldungen …</div>
+      <div id="mpbetriebliste" style="max-height:220px;overflow:auto;margin-top:6px"></div>
+    </div>
     <div id="mpcontrols" style="display:none;border-top:1px solid #3c4858;padding-top:8px">
       <b>Stellwerksbefehle</b>
-      <small style="display:block;color:#aab8c8;margin:3px 0 7px">Gemeinsam gespeicherte Beispiel-Elemente. Die Verknüpfung mit den 3D-Signalen und Weichen des Simulators ist ein eigener Integrationsschritt.</small>
+      <small style="display:block;color:#aab8c8;margin:3px 0 7px">Live-Stellbefehle für die aktive Strecke. Signal- und Weichen-IDs werden streckenbezogen synchronisiert.</small>
       <div style="display:flex;gap:5px;flex-wrap:wrap">
         <select id="mpelementtype" style="background:#232a35;color:#eef;padding:5px"><option value="signal">Signal</option><option value="weiche">Weiche</option></select>
-        <input id="mpelement" maxlength="40" placeholder="Element-ID z. B. S1" style="flex:1;min-width:90px">
-        <select id="mpvalue" style="background:#232a35;color:#eef;padding:5px"><option value="halt">Halt</option><option value="fahrt">Fahrt</option></select>
+        <input id="mpelement" maxlength="100" placeholder="Element-ID z. B. ROUTE|signal|S1" style="flex:1;min-width:90px">
+        <select id="mpvalue" style="background:#232a35;color:#eef;padding:5px"><option value="halt">Halt</option><option value="fahrt">Fahrt</option><option value="gerade">Gerade</option><option value="abzweig">Abzweig</option></select>
         <button id="mpsendcommand" type="button">Befehl senden</button>
       </div>
       <div id="mpcommandlist" style="margin-top:7px;max-height:120px;overflow:auto"></div>
@@ -149,12 +155,90 @@ async function loadStellwerkData() {
   await loadStellwerkCommands();
 }
 async function loadStellwerkCommands() {
-  if (!authUser || !activeStation) { A("mpcommandlist").textContent = "Noch kein Stellwerk übernommen."; return; }
+  if (!authUser) { A("mpcommandlist").textContent = "Bitte anmelden."; return; }
   const c = await authClient();
-  const { data, error } = await c.from("stellwerk_commands").select("element_id,element_type,value,updated_at").eq("station_code", activeStation).order("element_id");
+  const { data, error } = await c.from("stellwerk_commands")
+    .select("station_code,element_id,element_type,value,updated_at")
+    .order("updated_at", { ascending: true }).limit(500);
   if (error) { A("mpcommandlist").textContent = authError(error); return; }
-  A("mpcommandlist").textContent = data?.length ? data.map(x => `${x.element_type === "signal" ? "Signal" : "Weiche"} ${x.element_id}: ${x.value}`).join(" · ") : "Noch keine Befehle gespeichert.";
+  const prefix = String(ROUTE_ID) + "|";
+  const relevant = (data || []).filter(x => String(x.element_id).startsWith(prefix));
+  for (const x of relevant) if (window.STW_REMOTE_APPLY) window.STW_REMOTE_APPLY(x.element_type, x.element_id, x.value);
+  A("mpcommandlist").textContent = relevant.length
+    ? relevant.map(x => `${x.station_code} · ${x.element_type === "signal" ? "Signal" : "Weiche"} ${x.element_id.split("|").slice(-1)[0]}: ${x.value}`).join(" · ")
+    : "Noch keine synchronisierten Befehle für diese Strecke.";
 }
+
+// ---------- Österreichweite Live-Betriebsdaten ----------
+const BETRIEBSZUG_ID = () => authUser ? authUser.id + ":" + ich : "";
+let betriebsZuege = [], lastBetriebSave = 0, lastBetriebLoad = 0, betriebBusy = false;
+function betriebKmLabel(km) { return Number(km).toFixed(1).replace(".", ",") + " km"; }
+function betriebAbschnitt(z) {
+  const r = ROUTES[z.route_id]; if (!r) return "Unbekannter Streckenabschnitt";
+  const blocks = Array.isArray(r.blk) ? r.blk : [];
+  let i = 0; while (i < blocks.length && blocks[i] <= z.km) i++;
+  const a = i ? blocks[i-1] : 0, b = i < blocks.length ? blocks[i] : r.km;
+  return `${betriebKmLabel(a)}–${betriebKmLabel(b)}`;
+}
+function renderBetriebsnetz() {
+  const host = A("mpbetriebliste"); if (!host) return;
+  const now = Date.now(), fresh = betriebsZuege.filter(z => z.active && now - Date.parse(z.updated_at || 0) < 90000 && ROUTES[z.route_id]);
+  const counts = new Map();
+  for (const z of fresh) {
+    const key = z.route_id + "|" + betriebAbschnitt({route_id:z.route_id,km:Number(z.km)});
+    counts.set(key, (counts.get(key) || 0) + 1);
+  }
+  A("mpbetriebstatus").textContent = `${fresh.length} aktive Zugmeldung(en) auf ${new Set(fresh.map(z => z.route_id)).size} Strecke(n) · Aktualisierung alle 5 s`;
+  if (!fresh.length) { host.textContent = "Derzeit keine aktiven Zugmeldungen. Ein Zug erscheint, sobald sein Fahrer angemeldet und die Fahrt gestartet hat."; return; }
+  host.innerHTML = "";
+  fresh.sort((a,b) => a.route_id.localeCompare(b.route_id) || Number(a.km)-Number(b.km));
+  for (const z of fresh) {
+    const row = document.createElement("div");
+    row.style.cssText = "padding:5px 2px;border-top:1px solid #344253;display:grid;grid-template-columns:1fr auto;gap:2px 8px";
+    const route = ROUTES[z.route_id], km = Number(z.km), speed = Number(z.speed_kmh) || 0;
+    const occupancy = betriebAbschnitt({route_id:z.route_id,km});
+    row.innerHTML = `<b></b><span style="color:#9fd0ff"></span><small style="grid-column:1/-1;color:#b8c5d4"></small>`;
+    row.children[0].textContent = `${z.display_name || "Spielerzug"} · ${z.train_type || "Zug"}`;
+    row.children[1].textContent = `${speed.toFixed(0)} km/h`;
+    row.children[2].textContent = `${route.name} · ${betriebKmLabel(km)} · ${z.direction === -1 ? "Richtung zurück" : "Richtung vor"} · Blockbereich ${occupancy}`;
+    host.appendChild(row);
+  }
+}
+async function publishBetriebszug(active = true) {
+  if (!authUser || !eingerichtet() || betriebBusy) return;
+  const c = await authClient(); if (!c) return;
+  betriebBusy = true;
+  try {
+    const row = {
+      train_id: BETRIEBSZUG_ID(), user_id: authUser.id,
+      display_name: String(authUser.user_metadata?.display_name || authUser.email?.split("@")[0] || "Spieler").slice(0,32),
+      route_id: ROUTE_ID, km: +clamp(myKm(),0,KM).toFixed(3),
+      speed_kmh: S.started && !S.paused && active ? +(S.v*S.ts).toFixed(1) : 0,
+      direction: REV ? -1 : 1, train_type: String(VH?.n || "Zug").slice(0,32),
+      active: !!active, updated_at: new Date().toISOString()
+    };
+    const { error } = await c.from("betriebs_zuege").upsert(row,{onConflict:"train_id"});
+    if (error) throw error;
+    lastBetriebSave = Date.now();
+  } catch(e) {
+    if (!/betriebs_zuege|schema cache|does not exist/i.test(e.message || "")) authStatus("Betriebsdaten: " + authError(e));
+  } finally { betriebBusy = false; }
+}
+async function loadBetriebszuege() {
+  if (!authUser || !eingerichtet()) return;
+  try {
+    const c = await authClient();
+    const since = new Date(Date.now()-90000).toISOString();
+    const {data,error} = await c.from("betriebs_zuege").select("train_id,display_name,route_id,km,speed_kmh,direction,train_type,active,updated_at").eq("active",true).gte("updated_at",since).order("route_id").order("km");
+    if (error) throw error;
+    betriebsZuege = data || []; renderBetriebsnetz(); lastBetriebLoad = Date.now();
+  } catch(e) {
+    const host=A("mpbetriebliste"); if(host) host.textContent = /betriebs_zuege|schema cache|does not exist/i.test(e.message||"")
+      ? "Bitte die Migration supabase-betriebsnetz-migration.sql im Supabase SQL Editor ausführen."
+      : "Betriebsübersicht konnte nicht geladen werden: " + authError(e);
+  }
+}
+
 async function watchStellwerk() {
   if (!authUser) return;
   const c = await authClient();
@@ -166,9 +250,10 @@ async function watchStellwerk() {
 }
 async function setAuthSession(session) {
   authSession = session; authUser = session?.user || null; renderAuth();
-  if (authUser) { await loadStellwerkData(); await watchStellwerk(); if (room()) connect(); connectRadar(); }
+  if (authUser) { await loadStellwerkData(); await watchStellwerk(); await loadBetriebszuege(); if (room()) connect(); connectRadar(); }
   else {
     activeStation = "";
+    betriebsZuege = []; renderBetriebsnetz();
     if (ch && sb) { sb.removeChannel(ch); ch = null; online = false; }
     if (rch && sb) { sb.removeChannel(rch); rch = null; radarOn = false; }
     if (stellwerkChannel && sb) { sb.removeChannel(stellwerkChannel); stellwerkChannel = null; }
@@ -203,6 +288,18 @@ A("mprelease").onclick = async () => {
   try { const c = await authClient(); const { error } = await c.rpc("stellwerk_freigeben", { p_station_code: activeStation });
     if (error) throw error; authStatus("Stellwerk freigegeben."); await loadStellwerkData();
   } catch (e) { authStatus("Freigabe fehlgeschlagen: " + authError(e)); }
+};
+window.STW_REMOTE_SEND = async (type, shortId, value) => {
+  if (!authUser || !activeStation) throw new Error("Kein Stellwerk übernommen.");
+  const allowed = type === "signal" ? ["halt", "fahrt"] : type === "weiche" ? ["gerade", "abzweig"] : [];
+  if (!allowed.includes(value)) throw new Error("Ungültiger Stellbefehl.");
+  const c = await authClient();
+  const element_id = `${ROUTE_ID}|${type}|${shortId}`;
+  const { error } = await c.rpc("stellwerk_befehl", {
+    p_station_code: activeStation, p_element_id: element_id,
+    p_element_type: type, p_value: value
+  });
+  if (error) { authStatus("Synchronisierung fehlgeschlagen: " + authError(error)); throw error; }
 };
 A("mpsendcommand").onclick = async () => {
   if (!activeStation) return authStatus("Übernimm zuerst ein Stellwerk.");
@@ -536,10 +633,12 @@ setInterval(() => {
   if (now - lastRadar >= 2000) { lastRadar = now; sendRadar(); }
   if (S.started && now - lastSave >= (S.done ? 5000 : 20000)) cloudSave();
   if (S.started && now - lastRSave >= (S.done ? 5000 : 20000)) radarSave();
+  if (authUser && S.started && now - lastBetriebSave >= 5000) publishBetriebszug(!S.done);
+  if (authUser && now - lastBetriebLoad >= 10000) loadBetriebszuege();
   if (!pan.classList.contains("hide") && now - lastRLoad >= 15000) radarLoad();
   radarList();
 }, 500);
-addEventListener("pagehide", () => { radarSave(); send("tschuess", {}); if (rch && radarOn) rch.send({ type: "broadcast", event: "bye", payload: { id: ich } }); });
+addEventListener("pagehide", () => { radarSave(); if (authUser && S.started) publishBetriebszug(false); send("tschuess", {}); if (rch && radarOn) rch.send({ type: "broadcast", event: "bye", payload: { id: ich } }); });
 
 // ---------- Züge der Mitspieler in der 3D-Welt + Radar-Animation ----------
 function tick(now) {

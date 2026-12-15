@@ -59,3 +59,22 @@ Im Führerstandsmodus erscheint rechts oben die Schaltfläche **Stellwerk**. Sie
 Die Signaltafel bietet lokale Bedienung für Einfahr- und Blocksignale: **Halt** setzt das Signal auf Halt, **Fahrt** fordert die Fahrtstellung an und **Auto** gibt die Steuerung an die automatische Signalbeeinflussung zurück. Bei Fahrtanforderung wird der Abschnitt vom Signal bis zum nächsten Hauptsignal laufend auf die Positionen des eigenen Zuges und der simulierten Gegenzüge geprüft. Ist dieser Abschnitt belegt, bleibt das Signal auf Halt. Die Stellung wirkt auf die Signal- und Bremslogik dieser Browser-Sitzung. Vorsignale und Ausfahrsignale bleiben automatisch geregelt.
 
 Wichtige Einschränkungen: Das ist eine vereinfachte Spielmechanik, keine echte Stellwerkslogik. Es gibt keine abschnittsgenaue Achszählung/Freimeldeanlage, keine vollständige Fahrstraßenbildung, keine Flankenschutzprüfung und keine sichere Auflösung von Fahrstraßen. Die Belegungsanzeige wird weiterhin aus Zugpositionen angenähert. Weichenbereiche zeigen nur den in der Streckendefinition hinterlegten Fahrweg und sind nicht manuell umstellbar. Die lokale Signalbedienung wird noch nicht mit den Supabase-Stellwerksbefehlen synchronisiert und steuert keine anderen Spieler-Sitzungen. Die Blockprüfung ist eine vereinfachte Positionsprüfung mit Sicherheitszuschlag, keine technische Gleisfreimeldung; Zuglängen und reale Freimeldegrenzen werden nicht exakt modelliert. Die Strecken-/Höhen-/Infrastrukturdaten sind laut Streckenverzeichnis teilweise stilisiert/geschätzt und nicht für realen Bahnbetrieb geeignet.
+
+
+## Live-Stellwerk: streckenbezogene Signal- und Weichenbefehle
+
+- Hauptsignalbefehle und vorhandene Weichenbereiche verwenden jetzt streckenbezogene Element-IDs (`ROUTE_ID|signal|S<n>` bzw. `ROUTE_ID|weiche|W<n>`).
+- Ein Fahrdienstleiter mit übernommenem Stellwerk kann Signal- und Weichenstellungen direkt aus der Stellwerksansicht speichern. Andere angemeldete Clients laden Realtime-Änderungen für dieselbe Strecke und wenden sie auf ihre lokalen Signal-/Fahrwegobjekte an.
+- Weichenstellungen `gerade`/`abzweig` werden getrennt von der Verfügbarkeit einer im Streckenmodell vorhandenen Schleifen-Geometrie gehalten. Nicht modellierte Weichen bleiben deaktiviert.
+- Eine Fahrtstellung reserviert den vereinfachten Abschnitt bis zum nächsten Hauptsignal. Überlappende Fahrstraßen werden abgewiesen; Weichen in gesicherten Abschnitten oder belegten Bereichen können nicht umgestellt werden.
+- Dafür ist einmalig `supabase-stellwerk-live-migration.sql` im Supabase SQL Editor auszuführen. Die Migration erweitert den zulässigen Wertebereich der vorhandenen Befehlstabelle und ersetzt die RPC-Funktion `stellwerk_befehl`.
+- Diese Synchronisierung ist für Clients derselben Strecken-ID gedacht. Das Projekt hat weiterhin keine vollständige österreichweite, reale Weichen-/Signal-Topologie und überträgt keine KI-Züge aus anderen Browser-Sitzungen als globale Betriebsdaten. Die Sicherungsprüfung ist eine Spielvereinfachung, keine reale Zugsicherung.
+
+
+## Österreichweite Live-Betriebsübersicht
+
+Die Stellwerksoberfläche enthält zusätzlich eine österreichweite Live-Liste der aktiven Simulationszüge. Angemeldete Fahrer melden Strecken-ID, Kilometerposition, Geschwindigkeit, Richtung und Fahrzeugtyp an Supabase. Die Betriebsübersicht fragt diese Meldungen regelmäßig ab und ordnet sie dem modellierten Blockbereich der jeweiligen Strecke zu. Inaktive bzw. veraltete Meldungen werden nach 90 Sekunden ausgeblendet.
+
+Einmalig zusätzlich `supabase-betriebsnetz-migration.sql` im Supabase SQL Editor ausführen. Die Tabelle `betriebs_zuege` ist per Row Level Security geschützt: angemeldete Benutzer dürfen alle Live-Meldungen lesen, aber nur eigene Zugmeldungen schreiben/ändern/löschen.
+
+**Grenzen:** Die Übersicht zeigt nur Züge von angemeldeten Spielern, die diese Version des Simulators geöffnet und eine Fahrt gestartet haben. Sie erzeugt keine KI-Züge und importiert keine ÖBB-Echtzeitdaten. Die Blockbereich-Zuordnung verwendet die vereinfachten `blk`-Kilometerpunkte der jeweiligen Streckendefinition. Das ist keine echte Gleisfreimeldung. Flankenschutz, Durchrutschwege, Fahrstraßenauflösung, signaltechnische Abhängigkeiten und eine vollständige österreichweite Weichenverknüpfung benötigen eine belastbare Infrastruktur-Topologie (Gleisabschnitte, Weichenlagen, Signalstandorte, Schutzräume und Fahrstraßen) – diese Daten sind im Projekt nicht vollständig vorhanden und werden daher nicht künstlich ergänzt.
