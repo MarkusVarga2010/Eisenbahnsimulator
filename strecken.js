@@ -72,12 +72,24 @@ salzkammergut:{name:"Salzkammergutbahn",info:"Bad Ischl – Bad Aussee (OÖ/Stmk
  rex:/Bad Ischl|Hallstatt|Bad Aussee/,big:/Bad Ischl|Hallstatt|Bad Aussee/,
  geo:[[0,47.7117,13.6272],[9.5,47.6422,13.6256],[15.8,47.6196,13.6403],[19.3,47.5545,13.64],[25.5,47.5381,13.6736],[34,47.575,13.725],[42.5,47.6113,13.7822]]}
 };
-// Streckenzuweisung: bei jedem Start (Seite öffnen) wird zufällig eine Strecke zugewiesen.
-// Ausnahmen: gespeicherte Fahrt fortsetzen oder "Andere Strecke zuweisen" gewählt.
-const ROUTE_ID=(()=>{const ks=Object.keys(ROUTES);let id=null,keep=false,nx=null;
+// Streckenzuweisung beim Start:
+//  1. gespeicherte Fahrt fortsetzen -> deren Strecke
+//  2. Raum-Code vorhanden (Einladungslink/Eingabe) -> Strecke aus dem Raum-Code (alle im Raum fahren dieselbe Strecke)
+//  3. sonst zufällig. Die Fahrtrichtung wird bei jedem frischen Start zufällig vergeben.
+const ROUTE_KEYS=Object.keys(ROUTES);
+const cleanRoom=r=>String(r||"").toUpperCase().replace(/[^A-Z0-9-]/g,"").slice(0,20);
+function routeForRoom(r){r=cleanRoom(r);if(!r)return null;let h=2166136261;for(let i=0;i<r.length;i++){h^=r.charCodeAt(i);h=Math.imul(h,16777619)>>>0}return ROUTE_KEYS[h%ROUTE_KEYS.length]}
+function currentRoom(){let r="";try{r=new URLSearchParams(location.search).get("raum")||localStorage.getItem("mp-room")||""}catch(e){}return cleanRoom(r)}
+const ROUTE_ID=(()=>{let id=null,keep=false,nx=null;
  try{keep=!!localStorage.getItem("pyhrn-resume");id=localStorage.getItem("pyhrn-route");nx=localStorage.getItem("pyhrn-route-next");if(nx)localStorage.removeItem("pyhrn-route-next")}catch(e){}
  if(keep&&ROUTES[id])return id;
- if(ROUTES[nx])id=nx;else id=ks[Math.floor(Math.random()*ks.length)];
- try{localStorage.setItem("pyhrn-route",id)}catch(e){}return id})();
-function neueStrecke(){const k=Object.keys(ROUTES).filter(i=>i!==ROUTE_ID),id=k.length?k[Math.floor(Math.random()*k.length)]:ROUTE_ID;
- try{localStorage.setItem("pyhrn-route-next",id)}catch(e){}try{location.hash=""}catch(e){}location.reload()}
+ const rr=routeForRoom(currentRoom());
+ if(rr)id=rr;else if(ROUTES[nx])id=nx;else id=ROUTE_KEYS[Math.floor(Math.random()*ROUTE_KEYS.length)];
+ try{localStorage.setItem("pyhrn-route",id)}catch(e){}
+ try{history.replaceState(null,"",location.pathname+location.search+(Math.random()<.5?"#rueck":""))}catch(e){}
+ return id})();
+function neueStrecke(){const k=ROUTE_KEYS.filter(i=>i!==ROUTE_ID),id=k.length?k[Math.floor(Math.random()*k.length)]:ROUTE_ID;
+ try{localStorage.setItem("pyhrn-route-next",id)}catch(e){}try{history.replaceState(null,"",location.pathname+location.search)}catch(e){}location.reload()}
+// Raum gewechselt: gehört der Raum zu einer anderen Strecke, mit dieser neu laden
+function raumWechsel(r){const t=routeForRoom(r);if(t&&t!==ROUTE_ID){try{localStorage.setItem("mp-room",cleanRoom(r));localStorage.removeItem("pyhrn-resume")}catch(e){}
+ const u=new URL(location.href);u.searchParams.set("raum",cleanRoom(r));u.hash="";location.href=u.href;return true}return false}

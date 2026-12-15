@@ -45,7 +45,7 @@ document.head.appendChild(css);
 const box = document.createElement("div"); box.id = "mpbox";
 box.innerHTML = `<b style="grid-column:1/-1">Mehrspieler (online)</b>
 <label>Dein Name</label><input id="mpname" maxlength="16" placeholder="z. B. Anna">
-<label>Raum-Code</label><input id="mproom" maxlength="20" placeholder="leer = allein fahren (Radar läuft trotzdem)">
+<label>Raum-Code</label><input id="mproom" maxlength="20" placeholder="leer = zufällige Strecke, allein">
 <label class="mpcfg">Supabase-URL</label><input class="mpcfg" id="mpurl" placeholder="https://….supabase.co">
 <label class="mpcfg">Publishable Key</label><input class="mpcfg" id="mpkey" placeholder="sb_publishable_… oder anon key">
 <button id="mpnew" type="button">Neuer Raum</button><button id="mplink" type="button">Einladungslink kopieren</button>
@@ -79,15 +79,16 @@ function config() {
   return { url, key };
 }
 
-E("mpnew").onclick = () => { E("mproom").value = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join(""); connect(); };
-E("mproom").onchange = () => connect();
+const raumNeu = () => { lsSet("mp-room", room()); if (S.started) return connect(); if (!raumWechsel(room())) connect(); }; // anderer Raum = ggf. andere Strecke
+E("mpnew").onclick = () => { E("mproom").value = Array.from(crypto.getRandomValues(new Uint8Array(6)), b => "ABCDEFGHJKLMNPQRSTUVWXYZ23456789"[b % 32]).join(""); raumNeu(); };
+E("mproom").onchange = raumNeu;
 E("mpurl").onchange = E("mpkey").onchange = () => { lsSet("mp-url", E("mpurl").value.trim()); const c = config(); if (c) lsSet("mp-key", c.key); connect(); connectRadar(); cloudStand(); };
 E("mpname").onchange = () => lsSet("mp-name", E("mpname").value);
 E("mplink").onclick = () => {
   const c = config(); if (!c) return; if (!room()) E("mpnew").click();
   const u = new URL(location.href); u.search = ""; u.searchParams.set("raum", room());
   if (!(MP_URL && MP_KEY)) { u.searchParams.set("sb", c.url); u.searchParams.set("k", c.key); }
-  const fertig = () => status(u.protocol === "file:" ? "Achtung: file://-Link geht nur auf deinem Gerät – Spiel erst online stellen!" : "Link kopiert – an Mitspieler schicken (Raum gilt je Strecke, der Radar zeigt alle)");
+  const fertig = () => status(u.protocol === "file:" ? "Achtung: file://-Link geht nur auf deinem Gerät – Spiel erst online stellen!" : "Link kopiert – Mitspieler landen automatisch auf deiner Strecke: " + RT.name + "");
   navigator.clipboard ? navigator.clipboard.writeText(u.href).then(fertig, () => prompt("Link kopieren:", u.href)) : prompt("Link kopieren:", u.href);
 };
 
@@ -140,7 +141,7 @@ async function connectRadar() {
 function radarIn(m) {
   if (!m || typeof m.id !== "string" || !ROUTES[m.r] || !Number.isFinite(m.km) || !Number.isFinite(m.v)) return;
   let p = RR.get(m.id);
-  if (!p) { if (RR.size >= 60) return; p = { farbe: FARBEN[RR.size % FARBEN.length], shown: m.km, lit: 0 }; RR.set(m.id, p); }
+  if (!p) { if (RR.size >= 60) return; p = { key: m.id, farbe: FARBEN[RR.size % FARBEN.length], shown: m.km, lit: 0 }; RR.set(m.id, p); }
   Object.assign(p, { rp: typeof m.rp === "string" ? m.rp : "", n: String(m.n).slice(0, 16), r: m.r, km: clamp(m.km, 0, ROUTES[m.r].km), v: clamp(m.v, 0, 600), d: m.d === -1 ? -1 : 1, a: !!m.a, seen: performance.now() });
   if (Math.abs(p.shown - p.km) > .5) p.shown = p.km;
 }
@@ -256,7 +257,7 @@ function removeTrain(p) { if (p.tr) { p.tr.cars.forEach(c => sc.remove(c.g)); p.
 function drop(id) { const p = peers.get(id); if (!p) return; removeTrain(p); peers.delete(id); }
 
 // ---------- Gespeicherte Positionen (Tabelle "radar" in Supabase) ----------
-let rp = "", lastRSave = 0, lastRLoad = 0, saved = [], rFertig = false;
+let focusKey = "", rp = "", lastRSave = 0, lastRLoad = 0, saved = [], rFertig = false;
 const rFehler = e => /radar|schema cache|does not exist/i.test(e.message) ? "Bitte radar.sql im Supabase SQL Editor ausführen" : "Radar: " + e.message;
 async function radarSave(final) {
   if (!S.started || !eingerichtet() || rFertig) return; lastRSave = performance.now();
@@ -318,21 +319,27 @@ function drawRadar(now) {
   for (let i = 0; i < 28; i++) { g.fillStyle = "rgba(60,255,120," + (0.2 * (1 - i / 28)).toFixed(3) + ")"; g.beginPath(); g.moveTo(cx, cy);
     g.arc(cx, cy, R, ang - (i + 1) * .035, ang - i * .035); g.closePath(); g.fill(); }
   g.strokeStyle = "rgba(120,255,160,.9)"; g.lineWidth = 1.5; g.beginPath(); g.moveTo(cx, cy); g.lineTo(cx + Math.cos(ang) * R, cy + Math.sin(ang) * R); g.stroke();
+  const placed = [], spot = (x, y) => { let n = 0; for (const q of placed) if (Math.hypot(q[0] - x, q[1] - y) < 9) n++;
+    placed.push([x, y]); return n ? [x + Math.cos(n * 2.4) * 8 * Math.sqrt(n), y + Math.sin(n * 2.4) * 8 * Math.sqrt(n)] : [x, y]; };
   // gespeicherte (nicht live) Spieler: graue Punkte
-  for (const z of offline()) { const [x, y] = XY(...geoOn(z.strecke, z.km)); g.globalAlpha = .7; g.fillStyle = "#78828f";
-    g.beginPath(); g.arc(x, y, 3.5, 0, TAU); g.fill(); g.font = "9px monospace"; g.textAlign = "left"; g.fillText(z.name + " · " + wannR(z), x + 7, y - 5); g.globalAlpha = 1; }
+  for (const z of offline()) { const [x, y] = spot(...XY(...geoOn(z.strecke, z.km))), fo = focusKey === z.id; g.globalAlpha = fo ? 1 : .7; g.fillStyle = "#78828f";
+    g.beginPath(); g.arc(x, y, 3.5, 0, TAU); g.fill();
+    if (fo) { g.strokeStyle = "#ffeb3b"; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 11, 0, TAU); g.stroke(); }
+    g.font = (fo ? "bold 11px" : "9px") + " monospace"; g.textAlign = "left"; g.fillText(z.name + " · " + wannR(z), x + 7, y - 5); g.globalAlpha = 1; }
   // Blips
   const all = [];
   for (const p of RR.values()) if (p.a && p.r) all.push(p);
   if (S.started) all.push(ME());
   for (const p of all) {
-    const [x, y] = XY(...geoOn(p.r, p.shown)), a = Math.atan2(y - cy, x - cx), since = ((ang - a) % TAU + TAU) % TAU;
+    const [x0, y0] = XY(...geoOn(p.r, p.shown)), [x, y] = spot(x0, y0), a = Math.atan2(y0 - cy, x0 - cx), since = ((ang - a) % TAU + TAU) % TAU;
     if (since < adv + .06) p.lit = now;
     const br = .4 + .6 * Math.exp(-(now - (p.lit || 0)) / 1800), me = p.me;
     g.globalAlpha = br; g.fillStyle = me ? "#ffffff" : p.farbe; g.beginPath(); g.arc(x, y, me ? 4.5 : 4, 0, TAU); g.fill();
     g.strokeStyle = me ? "#ff3b30" : p.farbe; g.lineWidth = 1.5;
     const pr = ((now / 1000) % 2) / 2; g.globalAlpha = br * (1 - pr); g.beginPath(); g.arc(x, y, 5 + pr * 12, 0, TAU); g.stroke();
-    g.globalAlpha = Math.max(.65, br); g.font = "10px monospace"; g.fillStyle = me ? "#fff" : p.farbe; g.textAlign = "left";
+    const fo = focusKey && focusKey === (p.me ? "me" : p.key);
+    if (fo) { g.globalAlpha = 1; g.strokeStyle = "#ffeb3b"; g.lineWidth = 2; g.beginPath(); g.arc(x, y, 12 + Math.sin(now / 150) * 2, 0, TAU); g.stroke(); }
+    g.globalAlpha = Math.max(.65, br); g.font = (fo ? "bold 12px" : "10px") + " monospace"; g.fillStyle = me ? "#fff" : p.farbe; g.textAlign = "left";
     g.fillText((me ? "Du" : p.n) + " " + Math.round(p.v * 3.6) + " km/h " + (p.d > 0 ? "→" : "←"), x + 8, y - 6);
     g.globalAlpha = 1;
   }
@@ -340,7 +347,7 @@ function drawRadar(now) {
   g.fillText((radarOn ? "● online" : "○ offline") + " · " + (all.length) + " live · " + offline().length + " gespeichert", w - 6, h - 6);
 }
 const me_ = { me: true, farbe: "#fff", lit: 0, shown: 0 };
-function ME() { Object.assign(me_, { r: ROUTE_ID, shown: clamp(myKm(), 0, KM), v: S.paused ? 0 : S.v * S.ts, d: REV ? -1 : 1, n: "Du" }); return me_; }
+function ME() { Object.assign(me_, { key: "me", r: ROUTE_ID, shown: clamp(myKm(), 0, KM), v: S.paused ? 0 : S.v * S.ts, d: REV ? -1 : 1, n: "Du" }); return me_; }
 function radarList() {
   if (pan.classList.contains("hide")) return;
   const l = $("mplist"); l.textContent = "";
@@ -348,9 +355,10 @@ function radarList() {
   if (S.started) rows.push({ p: ME(), c: "#ff6b62" });
   for (const p of RR.values()) if (p.a) rows.push({ p, c: p.farbe });
   rows.sort((a, b) => a.p.r < b.p.r ? -1 : 1);
-  for (const { p, c } of rows) { const e = document.createElement("div"); e.style.borderLeft = "4px solid " + c; e.style.paddingLeft = "6px";
+  for (const { p, c } of rows) { const e = document.createElement("div"); e.style.borderLeft = "4px solid " + c; e.style.paddingLeft = "6px"; e.style.cursor = "pointer";
+    const kk = p.me ? "me" : p.key; if (focusKey === kk) e.style.background = "rgba(255,235,59,.18)"; e.onclick = () => { focusKey = focusKey === kk ? "" : kk; };
     const last = ROUTES[p.r].st; e.textContent = (p.me ? "Du" : p.n) + " · " + ROUTES[p.r].name + " · " + Math.round(p.v * 3.6) + " km/h → " + (p.d > 0 ? last[last.length - 1][0] : last[0][0]) + " · bei " + ortOn(p.r, p.shown); l.appendChild(e); }
-  for (const z of offline()) { const e = document.createElement("div"); e.style.borderLeft = "4px solid #78828f"; e.style.paddingLeft = "6px"; e.style.opacity = ".8";
+  for (const z of offline()) { const e = document.createElement("div"); e.style.borderLeft = "4px solid #78828f"; e.style.paddingLeft = "6px"; e.style.opacity = ".8"; e.style.cursor = "pointer"; if (focusKey === z.id) e.style.background = "rgba(255,235,59,.18)"; e.onclick = () => { focusKey = focusKey === z.id ? "" : z.id; };
     e.textContent = z.name + " · " + ROUTES[z.strecke].name + " · " + wannR(z) + " · bei " + ortOn(z.strecke, z.km); l.appendChild(e); }
   if (!rows.length && !saved.length) l.textContent = eingerichtet() ? "Noch niemand unterwegs." : "Zuerst im Startmenü Supabase eintragen.";
   $("mphead").textContent = "RADAR · " + rows.length + " live";
