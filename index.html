@@ -218,7 +218,7 @@ const lamp=(n,y,x=0)=>{const mm=new THREE.MeshBasicMaterial({color:0x222222}),q=
 ST.forEach((s,i)=>{if(!s.halt||i===0)return;const m=s.km*1000,e=sigMake(m-650,"E",i);sigMake(m-1650,"V",i,e);if(i<ST.length-1)sigMake(m+120,"X",i)});
 BLK.forEach((k,j)=>{const b=sigMake(k*1000,"B",j);sigMake(k*1000-1000,"V",j,b)});
 const REDS=[];function setReds(n){REDS.length=0;SG.forEach(q=>q.r=null);SG.filter(q=>q.kind==="E"&&q.i>=2||q.kind==="B").sort(()=>Math.random()-.5).slice(0,n).forEach(q=>{q.r={until:null,w:20+Math.random()*50};REDS.push(q)});REDS.sort((p,q)=>p.m-q.m)}setReds(6);
-const isRed=q=>q.kind==="X"?q.i===S.ns:!!(q.r&&S.x<q.m+5&&(q.r.until==null||S.t<q.r.until));
+const isRed=q=>q.kind==="X"?q.i===S.ns:q.manual==="halt"?true:q.manual==="fahrt"?false:!!(q.r&&S.x<q.m+5&&(q.r.until==null||S.t<q.r.until));
 function sigUpdate(){for(const q of SG){if(Math.abs(q.m-S.x)>2600)continue;if(q.kind==="V"){const r=isRed(q.main),w=!r&&q.main.r;q.L.a.color.set(r?0xffc400:0x30ff60);q.L.b.color.set(r||w?0xffc400:0x30ff60)}else{const r=isRed(q),w=!r&&q.r;q.L.r.color.set(r?0xff2a20:0x2a1010);q.L.g.color.set(r?0x1a2a1c:0x30ff60);q.L.y.color.set(w?0xffc400:0x2a2410);if(w&&S.x>q.m-5&&S.x<q.m&&!q.w40){q.w40=1;S.l40=q.m+450;msg("Signal „Frei mit 40 km/h“","#ffd040")}}}}
 // Beschlagene Frontscheibe + Scheibenwischer (2D-Overlay, nur im Führerstand)
 const wsC=$("ws"),wc=wsC.getContext("2d"),DR=[],WP={on:false,ph:0,th:-1.5,pv:-1.5,acc:0};
@@ -1094,6 +1094,45 @@ R.render=function(scene,camera){
  if(WXs[0]==="klar"){sc.fog.near=450;sc.fog.far=7000}
  r0(scene,camera)};
 window.RW={stream,setView,chunks:CH};
+
+// ================= Stellwerksmodus (Live-Übersicht) =================
+const stwStyle=document.createElement("style");
+stwStyle.textContent=`#stwToggle{position:fixed;z-index:90;top:12px;right:12px;background:#172b3d;color:#fff;border:1px solid #6b91b5;border-radius:8px;padding:10px 14px;font-weight:700}#stwPanel{display:none;position:fixed;z-index:89;inset:0;background:#101820;color:#e8f0f8;font:14px system-ui;overflow:auto;padding:16px;box-sizing:border-box}#stwPanel.on{display:block}#stwPanel button,#stwPanel select{background:#26394b;color:#fff;border:1px solid #55718b;border-radius:6px;padding:7px}#stwTop{display:flex;gap:12px;align-items:center;flex-wrap:wrap}#stwMap{width:100%;height:220px;background:#17232e;border:1px solid #40576b;border-radius:8px;margin:12px 0}#stwGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:10px}#stwGrid section{background:#1b2935;border:1px solid #3b5062;border-radius:8px;padding:10px}#stwGrid h3{margin:0 0 8px;font-size:15px}#stwGrid .muted{color:#a8bac9;font-size:12px}#stwTrain{display:flex;flex-wrap:wrap;gap:6px}#stwTrain span{background:#2b4051;border-radius:5px;padding:5px 8px}#stwWarn{color:#ffd27c;font-size:12px;margin:10px 0}`;
+document.head.appendChild(stwStyle);
+const stwBtn=document.createElement("button");stwBtn.id="stwToggle";stwBtn.textContent="▤ Stellwerk";document.body.appendChild(stwBtn);
+const stw=document.createElement("div");stw.id="stwPanel";stw.innerHTML=`<div id="stwTop"><h2 style="margin:0">Stellwerk – Zugübersicht</h2><button id="stwClose">Zurück zum Führerstand</button><span id="stwRoute"></span><span id="stwClock"></span></div><div id="stwWarn">Simulationsübersicht: Strecken- und Infrastrukturdaten sind teilweise stilisiert. Simulierte Bedienung, keine reale Stellwerks- oder Zugsicherung. Fahrtstellung wird nur bei freiem Nahbereich zugelassen; das ersetzt keine echte Fahrstraßen- oder Flankenschutzprüfung.</div><canvas id="stwMap"></canvas><div id="stwGrid"><section><h3>Züge im Streckenabschnitt</h3><div id="stwTrain"></div></section><section><h3>Gleisabschnitte</h3><div id="stwBlocks"></div></section><section><h3>Signale</h3><div id="stwSignals"></div></section><section><h3>Weichen</h3><div id="stwSwitches"></div></section></div>`;document.body.appendChild(stw);
+const stw$=id=>stw.querySelector('#'+id);let stwTimer=null;
+function stwOpen(on){stw.classList.toggle('on',on);stwBtn.style.display=on?'none':'block';if(on){stwDraw();clearInterval(stwTimer);stwTimer=setInterval(stwDraw,500)}else clearInterval(stwTimer)}
+stwBtn.onclick=()=>stwOpen(true);stw$ ('stwClose').onclick=()=>stwOpen(false);
+function stwSetSignal(index,aspect){
+ const q=SG[index];if(!q||!(q.kind==='E'||q.kind==='B'))return;
+ if(aspect==='fahrt'){
+  const trainPositions=[S.x,...OPPS.map(o=>oppPos(o))].filter(Number.isFinite);
+  const occupied=trainPositions.some(m=>Math.abs(m-q.m)<700);
+  if(occupied){msg('Fahrtstellung verweigert: Zug im Schutzbereich (±700 m).','#ff7777');return;}
+  q.manual='fahrt';q.r=null;const ri=REDS.indexOf(q);if(ri>=0)REDS.splice(ri,1);
+ }else{
+  q.manual='halt';q.r={until:null,w:0};if(!REDS.includes(q)){REDS.push(q);REDS.sort((a,b)=>a.m-b.m);}
+ }
+ stwDraw();msg((q.kind==='E'?'Einfahrsignal':'Blocksignal')+' km '+(q.m/1000).toFixed(2)+' auf '+(aspect==='halt'?'Halt':'Fahrt')+' gestellt.','#ffd27c');
+}
+function stwDraw(){
+ const kmNow=S.x/1000, trains=[{name:'Eigener Zug',type:'Eigener Zug',m:S.x,v:S.v*3.6},...OPPS.map((o,i)=>({name:`Gegenzug ${i+1}`,type:TN[o.ty]||o.ty,m:oppPos(o),v:null}))].filter(t=>Number.isFinite(t.m));
+ stw$('stwRoute').textContent=RT.name+' · '+ST[0].name+' – '+ST[ST.length-1].name;
+ stw$('stwClock').textContent='Betriebszeit '+(typeof clk==='function'?clk(S.t):Math.floor(S.t/60)+':'+String(Math.floor(S.t%60)).padStart(2,'0'));
+ stw$('stwTrain').innerHTML=trains.map(t=>{const nearest=ST.reduce((a,b)=>Math.abs(b.km*1000-t.m)<Math.abs(a.km*1000-t.m)?b:a,ST[0]);return `<span><b>${t.name}</b><br>${t.type}<br>${(t.m/1000).toFixed(2)} km · bei ${nearest.name}${t.v==null?'':' · '+t.v.toFixed(0)+' km/h'}</span>`}).join('')||'Keine Züge';
+ const occupied=m=>trains.some(t=>Math.abs(t.m-m)<650);
+ stw$('stwBlocks').innerHTML=BLK.map((b,i)=>`<div style="padding:4px;border-bottom:1px solid #344858"><b>Block ${i+1}</b> · km ${b.toFixed(2)} · <span style="color:${occupied(b*1000)?'#ff7777':'#70d99a'}">${occupied(b*1000)?'BELEGT':'laut Zugposition frei'}</span></div>`).join('')||'<span class="muted">Für diese Strecke sind keine Blockmarker definiert.</span>';
+ stw$('stwSignals').innerHTML=SG.map((q,i)=>{const red=isRed(q),manual=q.manual?' · manuell':'';const controllable=q.kind==='E'||q.kind==='B';return `<div style="padding:5px 3px;border-bottom:1px solid #344858"><span style="color:${red?'#ff7777':'#70d99a'}">●</span> ${q.kind==='E'?'Einfahrsignal':q.kind==='V'?'Vorsignal':q.kind==='B'?'Blocksignal':'Ausfahrsignal'} · km ${(q.m/1000).toFixed(2)} · <b>${red?'Halt':'Fahrt'}</b>${manual}${controllable?`<div style="margin:5px 0 1px 18px;display:flex;gap:6px"><button data-sig="${i}" data-aspect="halt">Halt</button><button data-sig="${i}" data-aspect="fahrt">Fahrt</button></div>`:'<span class="muted"> (automatisch geregelt)</span>'}</div>`}).join('');
+ stw$('stwSignals').querySelectorAll('button[data-sig]').forEach(b=>b.onclick=()=>stwSetSignal(Number(b.dataset.sig),b.dataset.aspect));
+ stw$('stwSwitches').innerHTML=XSD.length?XSD.map((d,i)=>`<div style="padding:4px;border-bottom:1px solid #344858">Weichenbereich ${i+1} · km ${d[0].toFixed(2)}–${d[1].toFixed(2)} · ${PLOOP[i]?'Abzweig':'gerade'} <span class="muted">(Fahrweg der Streckendefinition)</span></div>`).join(''):'<span class="muted">Auf dieser Strecke sind im Streckenmodell keine Weichenbereiche definiert.</span>';
+ const c=stw$('stwMap'),r=c.getBoundingClientRect(),dpr=Math.min(devicePixelRatio||1,2);c.width=Math.max(1,Math.round(r.width*dpr));c.height=Math.max(1,Math.round(r.height*dpr));const g=c.getContext('2d');g.scale(dpr,dpr);const W=r.width,H=r.height,L=28,R=W-28,span=Math.max(1,KM),x=m=>L+(m/1000/span)*(R-L),y=H/2;
+ g.strokeStyle='#71899b';g.lineWidth=7;g.beginPath();g.moveTo(L,y);g.lineTo(R,y);g.stroke();g.strokeStyle='#d5e0e8';g.lineWidth=1.5;g.beginPath();g.moveTo(L,y-5);g.lineTo(R,y-5);g.moveTo(L,y+5);g.lineTo(R,y+5);g.stroke();
+ ST.forEach(q=>{const xx=x(q.km*1000);g.fillStyle='#b9c9d6';g.fillRect(xx-2,y-13,4,26);g.font='10px system-ui';g.fillStyle='#dce8f1';g.textAlign='center';g.fillText(q.name,xx, y+31)});
+ BLK.forEach((b,i)=>{g.fillStyle=occupied(b*1000)?'#ff5d61':'#66ce91';g.beginPath();g.arc(x(b*1000),y-17,5,0,Math.PI*2);g.fill()});
+ SG.forEach(q=>{g.fillStyle=isRed(q)?'#ff514d':'#55db88';g.fillRect(x(q.m)-2,y-37,4,13)});
+ trains.forEach((t,i)=>{g.fillStyle=i===0?'#ffe16a':'#64c8ff';g.beginPath();g.arc(x(t.m),y,7,0,Math.PI*2);g.fill();g.font='bold 10px system-ui';g.textAlign='center';g.fillStyle='#fff';g.fillText(t.name,x(t.m),y-12)});
+}
 })();
 
 </script>

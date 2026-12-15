@@ -52,26 +52,10 @@ Die 100 GeoNetz-Korridore sind einzelne, aus verbundenen Kanten abgeleitete Fahr
 
 Falls die Supabase-URL oder der Publishable Key geändert werden, muss die Seite mit den neuen Werten ausgeliefert werden. SQL-Migration nur einmal pro Supabase-Projekt ausführen.
 
+## Stellwerksmodus – erste Live-Übersicht
 
-## Supabase-Konten und Stellwerksdienst (konsolidierte Migration)
+Im Führerstandsmodus erscheint rechts oben die Schaltfläche **Stellwerk**. Sie öffnet eine separate Übersicht mit schematischem Streckenverlauf, aktuellen Positionen des eigenen Zuges und der simulierten Gegenzüge, vorhandenen Signalzuständen sowie den in der Streckendefinition vorhandenen Weichenbereichen. Über **Zurück zum Führerstand** kehrt man in die bisherige Ansicht zurück.
 
-Die Datei `supabase-stellwerk.sql` ist die passende Datenbankmigration für die RPC-Aufrufe in `multiplayer.js`.
+Die Signaltafel bietet nun lokale Bedienung für Einfahr- und Blocksignale: **Halt** setzt das Signal auf Halt; **Fahrt** wird nur zugelassen, wenn sich im einfachen Schutzbereich von 700 m um das Signal kein simulierter Zug befindet. Die Stellung wirkt auf die Signal- und Bremslogik dieser Browser-Sitzung. Vorsignale und Ausfahrsignale bleiben automatisch geregelt.
 
-### Installation
-1. Im Supabase-Dashboard das richtige Projekt öffnen.
-2. SQL Editor → New query.
-3. Den vollständigen Inhalt von `supabase-stellwerk.sql` einfügen und einmal ausführen.
-4. Authentication → Providers → Email aktivieren; URL Configuration für die veröffentlichte Website konfigurieren.
-5. Website-Dateien vollständig hochladen und Seite neu laden.
-
-Die bestehende `multiplayer.js` enthält die Supabase-Projekt-URL und den Publishable Key. Niemals einen `service_role`- oder Secret-Key in Browsercode eintragen.
-
-### Datenbankvertrag (muss exakt so bleiben)
-- `stellwerk_besetzen(p_station_code text, p_station_name text)`
-- `stellwerk_freigeben(p_station_code text)`
-- `stellwerk_befehl(p_station_code text, p_element_id text, p_element_type text, p_value text)`
-
-`stellwerk_commands` verwendet `element_id`, `element_type`, `value`, `updated_by`, `updated_at`. Die Migration richtet sich genau nach diesen Spalten und RPC-Argumenten. Direkte Schreibrechte der angemeldeten Browsernutzer werden entzogen; Änderungen laufen ausschließlich über die serverseitig geprüften RPC-Funktionen.
-
-### Aktueller Funktionsumfang und wichtige Grenze
-Die Anmeldung, Stellwerksübernahme/Freigabe, Liste der Besetzungen und Speicherung/Live-Aktualisierung der Beispielbefehle sind implementiert. Die Stellwerksoberfläche sendet derzeit generische IDs (z. B. `S1`). Die Befehle sind im Datenbankkanal gespeichert, aber noch nicht mit den tatsächlichen 3D-Signal- und Weichenobjekten der Simulation verdrahtet. Dafür ist eine separate Zuordnung der realen Streckenobjekte und eine sichere Synchronisierung der Zug-/Fahrstraßenlogik erforderlich. Die aktuelle Oberfläche darf daher nicht als betriebssichere Stellwerkssimulation verstanden werden.
+Wichtige Einschränkungen: Das ist eine vereinfachte Spielmechanik, keine echte Stellwerkslogik. Es gibt keine abschnittsgenaue Achszählung/Freimeldeanlage, keine vollständige Fahrstraßenbildung, keine Flankenschutzprüfung und keine sichere Auflösung von Fahrstraßen. Die Belegungsanzeige wird weiterhin aus Zugpositionen angenähert. Weichenbereiche zeigen nur den in der Streckendefinition hinterlegten Fahrweg und sind nicht manuell umstellbar. Die lokale Signalbedienung wird noch nicht mit den Supabase-Stellwerksbefehlen synchronisiert und steuert keine anderen Spieler-Sitzungen. Die Strecken-/Höhen-/Infrastrukturdaten sind laut Streckenverzeichnis teilweise stilisiert/geschätzt und nicht für realen Bahnbetrieb geeignet.
