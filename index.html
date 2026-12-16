@@ -224,7 +224,7 @@ function stwSectionOccupied(q){
  // Die Zuglänge wird mit einem Sicherheitszuschlag von 100 m berücksichtigt.
  const next=SG.filter(x=>(x.kind==="E"||x.kind==="B")&&x.m>q.m+1).sort((a,b)=>a.m-b.m)[0];
  const end=next?next.m:KM*1000;
- const positions=[S.x,...OPPS.map(o=>oppPos(o))].filter(Number.isFinite);
+ const positions=[...(window.IST_FDL?.()?[]:[S.x]),...OPPS.map(o=>oppPos(o))].filter(Number.isFinite);
  return positions.some(m=>m>=q.m-100&&m<=end+100);
 }
 let isRed=q=>q.kind==="X"?q.i===S.ns:q.manual==="halt"?true:q.manual==="fahrt"?stwSectionOccupied(q):!!(q.r&&S.x<q.m+5&&(q.r.until==null||S.t<q.r.until));
@@ -1119,9 +1119,9 @@ let kiOn=false;
  if(!kiOn){kiOn=true;kiSpawn()}
  for(const k of KI){
   // Haltepunkt: gesperrtes Signal, Vordermann oder eigener Zug
-  let lim=KM*1000+2000;for(const q of SG)if((q.kind==='E'||q.kind==='B')&&q.manual==='halt'&&!k.auto&&q.m>k.m-2)lim=Math.min(lim,q.m-15);
+  let lim=KM*1000+2000;for(const q of SG)if((q.kind==='E'||q.kind==='B')&&q.manual==='halt'&&!k.auto&&q.m-k.m>5)lim=Math.min(lim,q.m-15);
   for(const o of KI)if(o!==k&&o.m>k.m)lim=Math.min(lim,o.m-o.tr.len-300);
-  if(S.x>k.m)lim=Math.min(lim,S.x-600);
+  if(!fdl&&S.x>k.m)lim=Math.min(lim,S.x-600);
   const st=ST.find(s=>s.halt&&s.km*1000>k.m-5&&s!==k.stop);if(st)lim=Math.min(lim,st.km*1000);
   const want=k.wait>0?0:Math.min(25,Math.sqrt(Math.max(0,lim-k.m)));
   k.v+=Math.max(-1.2*dt,Math.min(.5*dt,want-k.v));k.m=Math.max(k.m,Math.min(k.m+k.v*dt,Math.max(k.m,lim)));
@@ -1156,7 +1156,7 @@ stw.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>stwSetTab(b.dataset.
 stw$('stwBody').addEventListener('pointerdown',e=>{const el=e.target.closest('[data-el]');if(el){const [t,i]=el.dataset.el.split(':');if(stwArm!=null&&t==='s'){if(!canOp()){stwArm=null;return}return strasseZiel(+i)}sel={t,i:+i};stwDraw()}});
 stw.querySelectorAll('[data-cmd]').forEach(b=>b.onclick=()=>{if(!sel)return;if(b.dataset.cmd==='stoer'){if(sel.t!=='w'||!stoer.has(sel.i))return stwLog('Keine gestörte Weiche gewählt.');const i=sel.i;stwLog('Techniker für W'+(i+1)+' angefordert (ca. 12 s).');setTimeout(()=>{stoer.delete(i);stwLog('W'+(i+1)+' wieder in Ordnung.');stwDraw()},12000);return}if(b.dataset.cmd==='strasse'){if(sel.t!=='s')return;stwArm=sel.i;stwLog('Start S'+(sel.i+1)+' gewählt – jetzt Zielsignal antippen.');stwDraw();return}if(sel.t==='s')stwSetSignal(sel.i,b.dataset.cmd);else stwSetSwitch(sel.i);stwDraw()});
 function stwSignalSection(q){const next=SG.filter(x=>(x.kind==='E'||x.kind==='B')&&x.m>q.m+1).sort((a,b)=>a.m-b.m)[0];return [q.m,next?next.m:KM*1000]}
-const allPos=()=>[S.x,...OPPS.map(o=>oppPos(o)),...KI.map(k=>k.m)].filter(Number.isFinite);
+const allPos=()=>[...(fdl?[]:[S.x]),...OPPS.map(o=>oppPos(o)),...KI.map(k=>k.m)].filter(Number.isFinite);
 function stwSwitchOccupied(i){const d=XSD[i];return !d||allPos().some(m=>m>=d[0]*1000-120&&m<=d[1]*1000+120)}
 function stwRouteConflicts(q){const [a,b]=stwSignalSection(q);return SG.some(o=>{if(o===q||o.manual!=='fahrt'||(o.kind!=='E'&&o.kind!=='B'))return false;const [c,d]=stwSignalSection(o);return Math.max(a,c)<Math.min(b,d)})}
 function stwSwitchLocked(i){const d=XSD[i];return !d||SG.some(q=>{if(q.manual!=='fahrt'||(q.kind!=='E'&&q.kind!=='B'))return false;const [a,b]=stwSignalSection(q);return d[1]*1000>=a&&d[0]*1000<=b})}
@@ -1183,7 +1183,7 @@ setInterval(()=>{const T=zuege();
  for(const t of T){const alt=zlPrev.get(t.n);zlPrev.set(t.n,t.m);if(alt===undefined||t.m<=alt||t.m-alt>200)continue;
   for(const[q,i]of zlSig())if(alt<q.m&&t.m>=q.m&&q.manual==='fahrt'){if(zl)delete q.manual;else q.manual='halt';stwLog(t.n+' hat S'+(i+1)+' passiert, Fahrstraße aufgelöst.')}}
  const jetzt=new Set();
- for(const t of T){if(t.v>.5)continue;const h=zlSig().find(([q])=>q.manual==='halt'&&q.m>=t.m-2&&q.m-t.m<60);if(!h)continue;const key=t.n+'|'+h[1];jetzt.add(key);
+ for(const t of T){if(t.v>.5)continue;const h=zlSig().find(([q])=>q.manual==='halt'&&q.m-t.m>5&&q.m-t.m<60);if(!h)continue;const key=t.n+'|'+h[1];jetzt.add(key);
   if(!zlWait.has(key)){stwLog('MELDUNG: '+t.n+' wartet vor S'+(h[1]+1)+' (km '+(h[0].m/1000).toFixed(1)+').');if(stw.classList.contains('on')&&typeof beep==='function')beep(880,.15,.05)}}
  zlWait.clear();jetzt.forEach(k=>zlWait.add(k))},250);
 window.STW_REMOTE_APPLY=(type,id,value)=>{if(fdl)return false; // der Fahrdienstleiter ist die Autorität, alte Befehle aus der Datenbank dürfen Signale nicht öffnen
