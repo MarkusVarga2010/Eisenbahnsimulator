@@ -1161,6 +1161,24 @@ function stwSetSignal(i,a){const q=SG[i];if(!q||(q.kind!=='E'&&q.kind!=='B'))ret
  if(a==='weiche')return;
  if(a==='fahrt'){if(stwSectionOccupied(q))return stwLog('Abgewiesen: Abschnitt belegt.');if(stwRouteConflicts(q))return stwLog('Abgewiesen: feindliche Fahrstraße.');q.manual='fahrt'}else if(a==='auto')delete q.manual;else q.manual='halt';
  sigUpdate();stwLog('S'+(i+1)+': '+(a==='fahrt'?'Fahrstraße eingestellt':a==='halt'?'Halt':'Automatik'));if(a!=='auto')window.STW_REMOTE_SEND?.('signal','S'+i,a).catch(e=>stwLog('Nur lokal: '+e.message))}
+// ================= Betrieb wie im Stellwerk: Zuglenkung, Fahrstraßenauflösung, Meldungen, Nothalt =================
+let zl=true;const zlPrev=new Map(),zlWait=new Set();
+const zlSig=()=>SG.map((q,i)=>[q,i]).filter(([q])=>q.kind==='E'||q.kind==='B');
+const zuege=()=>[{n:'Eigener Zug',m:S.x,v:S.v},...KI.map(k=>({n:k.nr,m:k.m,v:k.v}))];
+// Signale direkt vor einem fahrenden Zug bleiben unberührt, damit keine Zwangsbremsung entsteht
+const frei=q=>!zuege().some(t=>t.v>1&&q.m>t.m&&q.m-t.m<600);
+const zlBtn=document.createElement('button'),nh=document.createElement('button');
+const zlText=()=>{zlBtn.textContent='Zuglenkung: '+(zl?'Ein':'Aus (Handbetrieb)')};zlText();nh.textContent='Nothalt';nh.style.background='#d22';nh.style.color='#fff';
+stw$('stwClock').before(zlBtn,nh);
+zlBtn.onclick=()=>{zl=!zl;for(const[q]of zlSig()){if(zl){if(q.manual==='halt')delete q.manual}else if(q.manual!=='fahrt'&&frei(q))q.manual='halt'}zlText();sigUpdate();stwLog(zl?'Zuglenkung stellt wieder selbsttätig.':'Handbetrieb: Stelle für jeden Zug die Fahrstraße.');stwDraw()};
+nh.onclick=()=>{zl=false;zlText();for(const[q,i]of zlSig()){if(q.manual==='fahrt')window.STW_REMOTE_SEND?.('signal','S'+i,'halt').catch(()=>{});q.manual='halt'}sigUpdate();stwLog('NOTHALT: alle Hauptsignale auf Halt.');stwDraw()};
+setInterval(()=>{const T=zuege();
+ for(const t of T){const alt=zlPrev.get(t.n);zlPrev.set(t.n,t.m);if(alt===undefined||t.m<=alt||t.m-alt>200)continue;
+  for(const[q,i]of zlSig())if(alt<q.m&&t.m>=q.m&&q.manual==='fahrt'){if(zl)delete q.manual;else q.manual='halt';stwLog(t.n+' hat S'+(i+1)+' passiert, Fahrstraße aufgelöst.')}}
+ const jetzt=new Set();
+ for(const t of T){if(t.v>.5)continue;const h=zlSig().find(([q])=>q.manual==='halt'&&q.m>=t.m-2&&q.m-t.m<60);if(!h)continue;const key=t.n+'|'+h[1];jetzt.add(key);
+  if(!zlWait.has(key)){stwLog('MELDUNG: '+t.n+' wartet vor S'+(h[1]+1)+' (km '+(h[0].m/1000).toFixed(1)+').');if(stw.classList.contains('on')&&typeof beep==='function')beep(880,.15,.05)}}
+ zlWait.clear();jetzt.forEach(k=>zlWait.add(k))},250);
 window.STW_REMOTE_APPLY=(type,id,value)=>{const m=String(id).match(/^([^|]+)\|(signal|weiche)\|([SW])(\d+)$/);if(!m||m[1]!==String(ROUTE_ID))return false;const i=+m[4];
  if(type==='signal'){const q=SG[i];if(!q||(value==='fahrt'&&(stwSectionOccupied(q)||stwRouteConflicts(q))))return false;q.manual=value;sigUpdate();return true}
  if(!STW_SWITCH_AVAILABLE[i]||stwSwitchOccupied(i)||stwSwitchLocked(i))return false;STW_SWITCH_ROUTE[i]=value==='abzweig';return true};
@@ -1178,7 +1196,7 @@ function gleisbild(){
    o+=`<g data-el="w:${i}"><path d="M${x1} ${y}L${x1+14} ${y+28}H${x2-14}L${x2} ${y}" fill="none" stroke="${c}" stroke-width="5"/><rect x="${x1-9}" y="${y-9}" width="18" height="18" fill="transparent" stroke="${on?'#fff':'none'}"/><text x="${x1+16}" y="${y+46}" fill="${on?'#fff':'#aaa'}">W${i+1} ${STW_SWITCH_ROUTE[i]?'Abzweig':'Gerade'}</text></g>`});
   ST.forEach(s=>{const m=s.km*1000;if(!inRow(m))return;o+=`<rect x="${x(m)-22}" y="${y+7}" width="44" height="6" fill="#c8c8c8"/><text x="${x(m)}" y="${y+62}" fill="#fff" text-anchor="${x(m)<110?'start':x(m)>W-110?'end':'middle'}">${esc(s.n)}</text>`});
   SG.forEach((q,i)=>{if(q.kind==='V'||!inRow(q.m))return;const xx=x(q.m),c=isRed(q)?'#ff2a2a':'#20e060',on=sel?.t==='s'&&sel.i===i;
-   o+=`<g data-el="s:${i}"><rect x="${xx-11}" y="${y-30}" width="28" height="26" fill="transparent" stroke="${on?'#fff':'none'}"/><path d="M${xx} ${y-5}v-12" stroke="#bbb" stroke-width="2"/><circle cx="${xx}" cy="${y-21}" r="5" fill="${c}"/><path d="M${xx+6} ${y-27}l9 6-9 6z" fill="${c}"/><text x="${xx}" y="${y+22}" fill="#999" font-size="10" text-anchor="middle">${q.kind}${i+1}</text></g>`});
+   o+=`<g data-el="s:${i}"><rect x="${xx-11}" y="${y-30}" width="28" height="26" fill="transparent" stroke="${on?'#fff':'none'}"/><path d="M${xx} ${y-5}v-12" stroke="#bbb" stroke-width="2"/><circle cx="${xx}" cy="${y-21}" r="5" fill="${c}"/>${[...zlWait].some(k=>k.endsWith('|'+i))&&Date.now()%1000<500?`<circle cx="${xx}" cy="${y-21}" r="11" fill="none" stroke="#ffd800" stroke-width="3"/>`:''}<path d="M${xx+6} ${y-27}l9 6-9 6z" fill="${c}"/><text x="${xx}" y="${y+22}" fill="#999" font-size="10" text-anchor="middle">${q.kind}${i+1}</text></g>`});
   T.forEach(t=>{if(!inRow(t.m))return;const xx=Math.min(W-40,Math.max(40,x(t.m)));o+=`<g pointer-events="none"><rect x="${xx-38}" y="${y-(t.side?64:48)}" width="76" height="15" fill="#000" stroke="${t.c}"/><text x="${xx}" y="${y-(t.side?53:37)}" fill="${t.c}" text-anchor="middle" font-family="monospace" font-size="11">${esc(t.n)}</text></g>`})}
  return `<svg viewBox="0 0 ${W} ${rows*H}" font-size="11">${o}</svg>`}
 function alleZuege(){
