@@ -1105,7 +1105,7 @@ R.render=function(scene,camera){
 window.RW={stream,setView,chunks:CH};
 
 // ================= KI-Züge (laufende Strecke, sichtbar in 3D) =================
-let KI=[],kiLast=performance.now();let fdl=false,fdlPending=false,fdlT0=0;
+let KI=[],kiLast=performance.now();let fdl=false,fdlPending=false,fdlT0=0,guestDuty=false;
 const kiNum=(t,n)=>t+' '+(2000+n);
 function kiSpawn(){KI.forEach(k=>k.tr.cars.forEach(c=>sc.remove(c.g)));KI=[];const n=Number(document.getElementById('ki')?.value??2);
  const mains=SG.filter(q=>q.kind==='E'||q.kind==='B').sort((a,b)=>a.m-b.m),used=new Set();
@@ -1159,11 +1159,11 @@ const allPos=()=>[S.x,...OPPS.map(o=>oppPos(o)),...KI.map(k=>k.m)].filter(Number
 function stwSwitchOccupied(i){const d=XSD[i];return !d||allPos().some(m=>m>=d[0]*1000-120&&m<=d[1]*1000+120)}
 function stwRouteConflicts(q){const [a,b]=stwSignalSection(q);return SG.some(o=>{if(o===q||o.manual!=='fahrt'||(o.kind!=='E'&&o.kind!=='B'))return false;const [c,d]=stwSignalSection(o);return Math.max(a,c)<Math.min(b,d)})}
 function stwSwitchLocked(i){const d=XSD[i];return !d||SG.some(q=>{if(q.manual!=='fahrt'||(q.kind!=='E'&&q.kind!=='B'))return false;const [a,b]=stwSignalSection(q);return d[1]*1000>=a&&d[0]*1000<=b})}
-function canOp(){return fdl||!!window.LEITSTELLE}
-const nurFdl='Nur der Fahrdienstleiter darf stellen (Anmeldung am Startbildschirm).';
-function stwSetSwitch(i){if(!canOp())return stwLog(nurFdl);if(!XSD[i]||!STW_SWITCH_AVAILABLE[i])return stwLog('Weiche nicht bedienbar.');if(stwSwitchOccupied(i))return stwLog('Abgewiesen: Weichenbereich belegt.');if(stwSwitchLocked(i))return stwLog('Abgewiesen: Fahrstraße ist gesichert.');
+function canOp(){return fdl||(!!window.LEITSTELLE&&!guestDuty)}
+const nurFdl=()=>guestDuty?'Der Fahrdienstleiter hat die Kontrolle – du kannst nicht mehr stellen.':'Nur der Fahrdienstleiter darf stellen (Anmeldung am Startbildschirm).';
+function stwSetSwitch(i){if(!canOp())return stwLog(nurFdl());if(!XSD[i]||!STW_SWITCH_AVAILABLE[i])return stwLog('Weiche nicht bedienbar.');if(stwSwitchOccupied(i))return stwLog('Abgewiesen: Weichenbereich belegt.');if(stwSwitchLocked(i))return stwLog('Abgewiesen: Fahrstraße ist gesichert.');
  STW_SWITCH_ROUTE[i]=!STW_SWITCH_ROUTE[i];const v=STW_SWITCH_ROUTE[i]?'abzweig':'gerade';stwLog('W'+(i+1)+' umgestellt: '+v);window.STW_REMOTE_SEND?.('weiche','W'+i,v).catch(e=>stwLog('Nur lokal: '+e.message))}
-function stwSetSignal(i,a){if(!canOp())return stwLog(nurFdl);const q=SG[i];if(!q||(q.kind!=='E'&&q.kind!=='B'))return;
+function stwSetSignal(i,a){if(!canOp())return stwLog(nurFdl());const q=SG[i];if(!q||(q.kind!=='E'&&q.kind!=='B'))return;
  if(a==='weiche')return;
  if(a==='fahrt'){if(stwSectionOccupied(q))return stwLog('Abgewiesen: Abschnitt belegt.');if(stwRouteConflicts(q))return stwLog('Abgewiesen: feindliche Fahrstraße.');q.manual='fahrt'}else if(a==='auto')delete q.manual;else q.manual='halt';
  sigUpdate();stwLog('S'+(i+1)+': '+(a==='fahrt'?'Fahrstraße eingestellt':a==='halt'?'Halt':'Automatik'));if(a!=='auto')window.STW_REMOTE_SEND?.('signal','S'+i,a).catch(e=>stwLog('Nur lokal: '+e.message))}
@@ -1176,8 +1176,8 @@ const frei=q=>!zuege().some(t=>t.v>1&&q.m>t.m&&q.m-t.m<600);
 const zlBtn=document.createElement('button'),nh=document.createElement('button');
 const zlText=()=>{zlBtn.textContent='Alle Züge automatisch: '+(zl?'Ein':'Aus (Handbetrieb)')};zlText();nh.textContent='Nothalt';nh.style.background='#d22';nh.style.color='#fff';
 stw$('stwClock').before(zlBtn,nh);
-zlBtn.onclick=()=>{if(!canOp())return stwLog(nurFdl);zl=!zl;for(const[q]of zlSig()){if(zl){if(q.manual==='halt')delete q.manual}else if(q.manual!=='fahrt'&&frei(q))q.manual='halt'}zlText();sigUpdate();stwLog(zl?'Zuglenkung stellt wieder selbsttätig.':'Handbetrieb: Stelle für jeden Zug die Fahrstraße.');stwDraw()};
-nh.onclick=()=>{if(!canOp())return stwLog(nurFdl);zl=false;zlText();for(const[q,i]of zlSig()){if(q.manual==='fahrt')window.STW_REMOTE_SEND?.('signal','S'+i,'halt').catch(()=>{});q.manual='halt'}sigUpdate();stwLog('NOTHALT: alle Hauptsignale auf Halt.');stwDraw()};
+zlBtn.onclick=()=>{if(!canOp())return stwLog(nurFdl());zl=!zl;for(const[q]of zlSig()){if(zl){if(q.manual==='halt')delete q.manual}else if(q.manual!=='fahrt'&&frei(q))q.manual='halt'}zlText();sigUpdate();stwLog(zl?'Zuglenkung stellt wieder selbsttätig.':'Handbetrieb: Stelle für jeden Zug die Fahrstraße.');stwDraw()};
+nh.onclick=()=>{if(!canOp())return stwLog(nurFdl());zl=false;zlText();for(const[q,i]of zlSig()){if(q.manual==='fahrt')window.STW_REMOTE_SEND?.('signal','S'+i,'halt').catch(()=>{});q.manual='halt'}sigUpdate();stwLog('NOTHALT: alle Hauptsignale auf Halt.');stwDraw()};
 setInterval(()=>{const T=zuege();
  for(const t of T){const alt=zlPrev.get(t.n);zlPrev.set(t.n,t.m);if(alt===undefined||t.m<=alt||t.m-alt>200)continue;
   for(const[q,i]of zlSig())if(alt<q.m&&t.m>=q.m&&q.manual==='fahrt'){if(zl)delete q.manual;else q.manual='halt';stwLog(t.n+' hat S'+(i+1)+' passiert, Fahrstraße aufgelöst.')}}
@@ -1250,13 +1250,27 @@ function fdlTable(){
   b+=`<button data-act="opp-auto:${i}">${o.auto?'Automatik aus':'Automatik ein'}</button>`;
   rows.push(['G '+(5000+i),'Gegenzug',Number.isFinite(p)&&p>=0&&p<=KM*1000?km(p):'–','–',st,auto?'automatisch':'Handbetrieb',b])});
  return `<p style="color:#ffd800">Ohne deine Freigabe fährt kein Zug: Signal auf „Fahrt“ stellen (Gleisbild) oder den Zug auf Automatik setzen.</p><table><tr><th>Zug</th><th>Art</th><th>km</th><th>km/h</th><th>Zustand</th><th>Steuerung</th><th></th></tr>${rows.map(r=>'<tr>'+r.map((v,j)=>j===6?'<td>'+v+'</td>':'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')}</table><br>`}
-stw$('stwBody').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-act]');if(!b)return;if(!canOp())return stwLog(nurFdl);
+stw$('stwBody').addEventListener('pointerdown',e=>{const b=e.target.closest('[data-act]');if(!b)return;if(!canOp())return stwLog(nurFdl());
  const[a,n]=b.dataset.act.split(':'),i=+n,k=KI[i],o=OPPS[i];
  if(a==='ki-auto'&&k){k.auto=!k.auto;stwLog(k.nr+(k.auto?': Automatik ein – fährt selbsttätig.':': Handbetrieb – Zug hält an Signalen auf Halt.'))}
  else if(a==='opp-auto'&&o){o.auto=!o.auto;stwLog('G '+(5000+i)+(o.auto?': Automatik ein.':': Handbetrieb.'))}
  else if(a==='opp-rel'&&o){o.rel=true;stwLog('G '+(5000+i)+': Einfahrt freigegeben.')}
  else if(a==='opp-dep'&&o){o.tl=o.ct;stwLog('G '+(5000+i)+': Abfahrt freigegeben.')}
  stwDraw()});
+
+
+// Übernahme durch den Fahrdienstleiter: Sobald auf dieser Strecke einer im Dienst ist (Anwesenheit im Echtzeit-Kanal),
+// stellt der Lokführer nichts mehr. Signale und Weichen folgen dem Fahrdienstleiter, ohne ihn steht alles auf Halt.
+window.STW_API={
+ snapshot:()=>({s:SG.map(q=>q.kind==='E'||q.kind==='B'?(q.manual||''):null),w:STW_SWITCH_ROUTE.map(Boolean)}),
+ duty:on=>{if(fdl||on===guestDuty)return;guestDuty=on;
+  if(on){zl=false;zlText();for(const[q]of zlSig())q.manual='halt';stwLog('Ein Fahrdienstleiter hat den Dienst angetreten und übernimmt die Kontrolle. Signale und Weichen stellt nur noch er.')}
+  else{zl=true;zlText();for(const[q]of zlSig())delete q.manual;stwLog('Kein Fahrdienstleiter mehr im Dienst: Zuglenkung läuft wieder automatisch.')}
+  sigUpdate();stwDraw()},
+ apply:z=>{if(fdl||!guestDuty||!z||!Array.isArray(z.s))return;
+  SG.forEach((q,i)=>{const v=z.s[i];if(v===null||v===undefined||(q.kind!=='E'&&q.kind!=='B'))return;if(v==='')delete q.manual;else if(v==='halt'||v==='fahrt')q.manual=v});
+  (z.w||[]).forEach((v,i)=>{if(STW_SWITCH_AVAILABLE[i]&&STW_SWITCH_ROUTE[i]!==!!v&&!stwSwitchOccupied(i))STW_SWITCH_ROUTE[i]=!!v});
+  sigUpdate()}};
 
 })();
 

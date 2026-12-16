@@ -102,4 +102,8 @@ Beim Start erscheint zuerst die Auswahl **Als Fahrdienstleiter anmelden** oder *
 - Normales Fahren als Lokführer ohne Konto. Die Zuglenkung arbeitet automatisch (alle Züge automatisch gesteuert).
 - Das Stellwerk ist nur eine Ansicht. Stellen darf nur der Fahrdienstleiter. Befehle eines angemeldeten Fahrdienstleiters derselben Strecke gelten auch für Gäste.
 
-Grenzen: Das Stellwerk gilt für die zugewiesene Strecke als Ganzes, es gibt keine Aufteilung in Stellbereiche je Stadt. KI-Züge werden nicht zwischen Browser-Sitzungen synchronisiert. Der Modus wurde bisher nur per Syntaxprüfung und einem Test des Anmeldeablaufs geprüft, nicht im Browser mit 3D.
+**Übernahme durch den Fahrdienstleiter:** Sobald auf einer Strecke ein Fahrdienstleiter im Dienst ist, stellt der Lokführer (Gast) nichts mehr. Dessen Signale stehen dann auf Halt und folgen dem Stand des Fahrdienstleiters, die Weichen ebenfalls. Der Fahrdienstleiter meldet sich dazu über einen Supabase-Realtime-Kanal je Strecke (`fdl-dienst-<Strecke>`) an und sendet jede Sekunde seinen Stand. Dafür ist keine SQL-Änderung nötig. Verlässt er den Dienst, arbeitet die Zuglenkung des Gastes wieder automatisch.
+
+**Strecken des Stellwerks:** Jedes Stellwerk steuert die Strecken, die durch seinen Bereich führen (Zuordnung über die Bahnhofsnamen, siehe `GEBIET` in `fahrdienstleiter.js`). Nach der Übernahme wählt der Fahrdienstleiter eine dieser Strecken, die Seite lädt sie und setzt den Dienst automatisch fort. Im Stellwerksfenster wechselt er mit dem Auswahlfeld neben „Dienst beenden“ zwischen den Strecken seines Stellwerks. Es läuft immer eine Strecke gleichzeitig.
+
+Grenzen: Es gibt keine Aufteilung einer Strecke in Stellbereiche. KI-Züge werden nicht zwischen Browser-Sitzungen synchronisiert. Der Modus wurde bisher nur per Syntaxprüfung und einem Test des Anmeldeablaufs geprüft, nicht im Browser mit 3D.

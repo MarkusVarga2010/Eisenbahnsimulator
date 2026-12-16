@@ -433,6 +433,7 @@ function spielstand() {
 async function db() { const c = config(); if (!c) return null;
   try { await script(LIB); } catch (e) { status("Supabase-Bibliothek nicht ladbar (Internet?)"); return null; }
   return client(c); }
+window.MP_DB = db; // Supabase-Client auch ohne Anmeldung (Gäste) für den Dienst-Kanal des Fahrdienstleiters
 async function cloudSave() {
   if (!S.started || !eingerichtet() || fertigGemeldet) return;
   lastSave = performance.now();
