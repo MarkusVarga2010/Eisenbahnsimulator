@@ -68,7 +68,7 @@ function photo() {
 // ---------- Erfolge ----------
 let GOT = {}; try { GOT = JSON.parse(localStorage.getItem("pyhrn-erfolge") || "{}") } catch (e) {}
 const award = (id, t) => { if (GOT[id]) return; GOT[id] = 1; try { localStorage.setItem("pyhrn-erfolge", JSON.stringify(GOT)) } catch (e) {} setTimeout(() => { msg("🏆 Erfolg: " + t, "#ffc400"); beep(784, .15, .05); beep(1047, .3, .05, .15) }, 800) };
-const big = TU.reduce((a, q) => q[1] - q[0] > a[1] - a[0] ? q : a);
+const big = TU.reduce((a, q) => q[1] - q[0] > a[1] - a[0] ? q : a, [0, 0]);
 setInterval(() => {
   if (!S || !S.started) return;
   const kh = S.v * 3.6, km = S.x / 1000;

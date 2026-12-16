@@ -78,3 +78,10 @@ Die Stellwerksoberfläche enthält zusätzlich eine österreichweite Live-Liste 
 Einmalig zusätzlich `supabase-betriebsnetz-migration.sql` im Supabase SQL Editor ausführen. Die Tabelle `betriebs_zuege` ist per Row Level Security geschützt: angemeldete Benutzer dürfen alle Live-Meldungen lesen, aber nur eigene Zugmeldungen schreiben/ändern/löschen.
 
 **Grenzen:** Die Übersicht zeigt nur Züge von angemeldeten Spielern, die diese Version des Simulators geöffnet und eine Fahrt gestartet haben. Sie erzeugt keine KI-Züge und importiert keine ÖBB-Echtzeitdaten. Die Blockbereich-Zuordnung verwendet die vereinfachten `blk`-Kilometerpunkte der jeweiligen Streckendefinition. Das ist keine echte Gleisfreimeldung. Flankenschutz, Durchrutschwege, Fahrstraßenauflösung, signaltechnische Abhängigkeiten und eine vollständige österreichweite Weichenverknüpfung benötigen eine belastbare Infrastruktur-Topologie (Gleisabschnitte, Weichenlagen, Signalstandorte, Schutzräume und Fahrstraßen) – diese Daten sind im Projekt nicht vollständig vorhanden und werden daher nicht künstlich ergänzt.
+
+## Neues Stellwerk, KI-Züge, Leitstelle
+1. `supabase-leitstelle.sql` im Supabase SQL Editor ausführen (nach dem bisherigen Stellwerk-Setup).
+2. In der App ein eigenes Konto registrieren.
+3. Die auskommentierte `insert`-Zeile am Ende der SQL-Datei mit dessen E-Mail ausführen, dann neu anmelden.
+
+KI-Züge auf der eigenen Strecke fahren in deiner Richtung, sind in 3D sichtbar und belegen Blöcke. Auf anderen Strecken erscheinen sie nur vereinfacht in der Liste „Alle Züge“. KI-Züge werden nicht zwischen Spielern synchronisiert.

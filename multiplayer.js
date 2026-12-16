@@ -250,9 +250,9 @@ async function watchStellwerk() {
 }
 async function setAuthSession(session) {
   authSession = session; authUser = session?.user || null; renderAuth();
-  if (authUser) { await loadStellwerkData(); await watchStellwerk(); await loadBetriebszuege(); if (room()) connect(); connectRadar(); }
+  if (authUser) { window.LEITSTELLE = !!(await (await authClient()).rpc("ist_leitstelle")).data; await loadStellwerkData(); await watchStellwerk(); await loadBetriebszuege(); if (room()) connect(); connectRadar(); }
   else {
-    activeStation = "";
+    activeStation = ""; window.LEITSTELLE = false;
     betriebsZuege = []; renderBetriebsnetz();
     if (ch && sb) { sb.removeChannel(ch); ch = null; online = false; }
     if (rch && sb) { sb.removeChannel(rch); rch = null; radarOn = false; }
@@ -290,13 +290,13 @@ A("mprelease").onclick = async () => {
   } catch (e) { authStatus("Freigabe fehlgeschlagen: " + authError(e)); }
 };
 window.STW_REMOTE_SEND = async (type, shortId, value) => {
-  if (!authUser || !activeStation) throw new Error("Kein Stellwerk übernommen.");
+  if (!authUser || !(activeStation || window.LEITSTELLE)) throw new Error("Kein Stellwerk übernommen.");
   const allowed = type === "signal" ? ["halt", "fahrt"] : type === "weiche" ? ["gerade", "abzweig"] : [];
   if (!allowed.includes(value)) throw new Error("Ungültiger Stellbefehl.");
   const c = await authClient();
   const element_id = `${ROUTE_ID}|${type}|${shortId}`;
   const { error } = await c.rpc("stellwerk_befehl", {
-    p_station_code: activeStation, p_element_id: element_id,
+    p_station_code: activeStation || "leitstelle", p_element_id: element_id,
     p_element_type: type, p_value: value
   });
   if (error) { authStatus("Synchronisierung fehlgeschlagen: " + authError(error)); throw error; }
@@ -664,3 +664,5 @@ requestAnimationFrame(tick);
 if (room()) connect();
 if (eingerichtet()) { pan.classList.remove("hide"); connectRadar(); radarLoad(); openMap(); cloudStand(); }
 })();
+
+window.BETRIEB = () => betriebsZuege;
