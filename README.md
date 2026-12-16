@@ -85,3 +85,21 @@ Einmalig zusätzlich `supabase-betriebsnetz-migration.sql` im Supabase SQL Edito
 3. Die auskommentierte `insert`-Zeile am Ende der SQL-Datei mit dessen E-Mail ausführen, dann neu anmelden.
 
 KI-Züge auf der eigenen Strecke fahren in deiner Richtung, sind in 3D sichtbar und belegen Blöcke. Auf anderen Strecken erscheinen sie nur vereinfacht in der Liste „Alle Züge“. KI-Züge werden nicht zwischen Spielern synchronisiert.
+
+## Startbildschirm: Fahrdienstleiter oder Gast
+
+Beim Start erscheint zuerst die Auswahl **Als Fahrdienstleiter anmelden** oder **Als Gast fortfahren** (`fahrdienstleiter.js`).
+
+**Fahrdienstleiter**
+- Anmeldung mit E-Mail und Passwort (Supabase), danach Stellwerk wählen und übernehmen. Danach geht es direkt ins Stellwerk, es gibt keinen Führerstand und keinen eigenen Zug.
+- Alle Hauptsignale stehen zu Dienstbeginn auf Halt, alle Züge der Strecke stehen vor einem Signal. **Ohne deine Freigabe fährt kein Zug.**
+- Ein Zug fährt nur, wenn (a) sein Signal auf **Fahrt** steht, (b) er im Reiter *Alle Züge* auf **Automatik** gesetzt ist oder (c) **Alle Züge automatisch** eingeschaltet ist. Nach der Vorbeifahrt fällt das Signal wieder auf Halt.
+- Gegenzüge in Überholgleisen: im Reiter *Alle Züge* **Einfahrt freigeben** und **Abfahrt freigeben** (oder Automatik).
+- Du stellst alle Signale und Weichen der Strecke, siehst alle Züge im Gleisbild, in der Österreichkarte und in der Zugliste. **Dienst beenden** gibt das Stellwerk wieder frei.
+- Befehle werden wie bisher über Supabase an andere Sitzungen derselben Strecke verteilt.
+
+**Gast**
+- Normales Fahren als Lokführer ohne Konto. Die Zuglenkung arbeitet automatisch (alle Züge automatisch gesteuert).
+- Das Stellwerk ist nur eine Ansicht. Stellen darf nur der Fahrdienstleiter. Befehle eines angemeldeten Fahrdienstleiters derselben Strecke gelten auch für Gäste.
+
+Grenzen: Das Stellwerk gilt für die zugewiesene Strecke als Ganzes, es gibt keine Aufteilung in Stellbereiche je Stadt. KI-Züge werden nicht zwischen Browser-Sitzungen synchronisiert. Der Modus wurde bisher nur per Syntaxprüfung und einem Test des Anmeldeablaufs geprüft, nicht im Browser mit 3D.

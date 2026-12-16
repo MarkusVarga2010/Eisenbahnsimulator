@@ -83,6 +83,12 @@ const STELLWERKE = [
   ["innsbruck", "Innsbruck"], ["bregenz", "Bregenz"], ["graz", "Graz"], ["villach", "Villach"],
   ["klagenfurt", "Klagenfurt"], ["leoben", "Leoben"], ["wr-neustadt", "Wiener Neustadt"], ["amstetten", "Amstetten"]
 ];
+window.MP_AUTH = {
+  user: () => authUser, station: () => activeStation,
+  stationName: () => STELLWERKE.find(x => x[0] === activeStation)?.[1] || activeStation,
+  stellwerke: STELLWERKE
+};
+const authEvent = () => window.dispatchEvent(new Event("mp-auth"));
 const authUI = document.createElement("section");
 authUI.id = "mpauth";
 authUI.style.cssText = "grid-column:1/-1;border:1px solid #536174;border-radius:7px;padding:10px;margin:4px 0;background:#17202b";
@@ -153,6 +159,7 @@ async function loadStellwerkData() {
   A("mpstation").value = activeStation || A("mpstation").value;
   A("mpcontrols").style.display = activeStation ? "block" : "none";
   await loadStellwerkCommands();
+  authEvent();
 }
 async function loadStellwerkCommands() {
   if (!authUser) { A("mpcommandlist").textContent = "Bitte anmelden."; return; }
@@ -251,6 +258,7 @@ async function watchStellwerk() {
 }
 async function setAuthSession(session) {
   authSession = session; authUser = session?.user || null; renderAuth();
+  authEvent();
   if (authUser) { window.LEITSTELLE = !!(await (await authClient()).rpc("ist_leitstelle")).data; await loadStellwerkData(); await watchStellwerk(); await loadBetriebszuege(); if (room()) connect(); connectRadar(); }
   else {
     activeStation = ""; window.LEITSTELLE = false;
@@ -311,8 +319,8 @@ A("mpsendcommand").onclick = async () => {
     }); if (error) throw error; authStatus("Stellwerksbefehl gespeichert und live verteilt."); await loadStellwerkCommands();
   } catch (e) { authStatus("Befehl abgelehnt: " + authError(e)); }
 };
-// Anmeldung ist Voraussetzung, bevor eine Fahrt gestartet oder ein Mehrspielerraum betreten wird.
-$("go").addEventListener("click", e => { if (!authUser) { e.preventDefault(); e.stopImmediatePropagation(); authStatus("Zum Spielen bitte zuerst ein Konto erstellen oder anmelden."); A("mpemail").focus(); } }, true);
+// Ohne Gast-Auswahl (Startbildschirm) ist eine Anmeldung Voraussetzung, bevor eine Fahrt gestartet wird.
+$("go").addEventListener("click", e => { if (!authUser && window.FDL_MODE !== "gast") { e.preventDefault(); e.stopImmediatePropagation(); authStatus("Zum Spielen bitte zuerst ein Konto erstellen oder anmelden."); A("mpemail").focus(); } }, true);
 const room = () => E("mproom").value.toUpperCase().replace(/[^A-Z0-9-]/g, "").slice(0, 20);
 const myName = () => E("mpname").value.trim().slice(0, 16) || "Lok " + ich.slice(0, 3).toUpperCase();
 function secretKey(k) { if (k.startsWith("sb_secret_")) return true;
