@@ -1129,6 +1129,10 @@ let kiOn=false;
   place(k.tr,k.m,1,()=>0,true)}
  for(const k of KI)if(k.m>=KM*1000-50&&(S.x>1500||fdl)){const f=fdl&&SG.filter(q=>q.kind==='E'||q.kind==='B').sort((a,b)=>a.m-b.m)[0];k.m=f?Math.max(0,f.m-15):0;k.v=0;k.stop=null;stwLog(k.nr+' beginnt einen neuen Umlauf.')}
 })(performance.now());
+// Warum steht der Zug? (Anzeige im Gleisbild und in der Zugliste)
+function kiGrund(k){if(k.v>.5)return '';if(k.wait>0)return 'Aufenthalt noch '+Math.ceil(k.wait)+' s';
+ const i=SG.findIndex(q=>(q.kind==='E'||q.kind==='B')&&q.manual==='halt'&&!k.auto&&q.m-k.m>5&&q.m-k.m<60);if(i>=0)return 'Halt am Signal '+SG[i].kind+(i+1);
+ if(KI.some(o=>o!==k&&o.m>k.m&&o.m-o.tr.len-k.m<320))return 'wartet auf Vordermann';return ''}
 const kiIn=(a,b)=>KI.some(k=>k.m>a&&k.m-k.tr.len<b);
 const secEnd=q=>stwSignalSection(q)[1];
 const isRedBase=isRed;isRed=q=>isRedBase(q)||((q.kind==='E'||q.kind==='B')&&kiIn(q.m,secEnd(q)));
@@ -1191,7 +1195,7 @@ window.STW_REMOTE_APPLY=(type,id,value)=>{if(fdl)return false; // der Fahrdienst
  if(type==='signal'){const q=SG[i];if(!q||(value==='fahrt'&&(stwSectionOccupied(q)||stwRouteConflicts(q))))return false;q.manual=value;sigUpdate();return true}
  if(!STW_SWITCH_AVAILABLE[i]||stwSwitchOccupied(i)||stwSwitchLocked(i))return false;STW_SWITCH_ROUTE[i]=value==='abzweig';return true};
 const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-function trainsHere(){return [...(fdl?[]:[{n:window.OEBB_SERVICE?window.OEBB_SERVICE.type+' '+window.OEBB_SERVICE.number:'Eigener Zug',m:S.x,v:S.v*3.6,c:'#ffd800',art:'Du'}]),...KI.map(k=>({n:k.nr,m:k.m,v:k.v*3.6,c:'#4fd8ff',art:'KI'})),...OPPS.map((o,i)=>({n:'G '+(5000+i),m:oppPos(o),v:null,c:'#ff8cf0',art:'Gegenzug',side:1}))].filter(t=>Number.isFinite(t.m)&&t.m>=-300&&t.m<=KM*1000).map(t=>({...t,m:Math.max(0,t.m)}))}
+function trainsHere(){return [...(fdl?[]:[{n:window.OEBB_SERVICE?window.OEBB_SERVICE.type+' '+window.OEBB_SERVICE.number:'Eigener Zug',m:S.x,v:S.v*3.6,c:'#ffd800',art:'Du'}]),...KI.map(k=>({n:k.nr,g:kiGrund(k),m:k.m,v:k.v*3.6,c:'#4fd8ff',art:'KI'})),...OPPS.map((o,i)=>({n:'G '+(5000+i),m:oppPos(o),v:null,c:'#ff8cf0',art:'Gegenzug',side:1}))].filter(t=>Number.isFinite(t.m)&&t.m>=-300&&t.m<=KM*1000).map(t=>({...t,m:Math.max(0,t.m)}))}
 let stwZoom=1,stwArm=null;const stoer=new Set();
 let stwBf=null; // gewählte Betriebsstelle im Gleisbild
 function gleisbild(){
@@ -1236,7 +1240,7 @@ function gleisbild(){
   o+=`<g data-el="s:${i}"><rect x="${x-34}" y="${y-13}" width="68" height="24" fill="transparent" stroke="${on?'#fff':ar||wartet?'#ffe000':'none'}"/><circle cx="${x-24}" cy="${y}" r="7" fill="${c}"/><circle cx="${x-10}" cy="${y}" r="7" fill="${c}"/><path d="M${x-3} ${y}H${x+6}M${x+6} ${y-8}v16M${x} ${y+9}V${Y-3}" stroke="${c}" stroke-width="2"/>${txt(x+9,y+4,q.kind+(i+1),c,11)}</g>`});
  // Zugnummern im Gleis
  T.filter(t=>t.m>=lo&&t.m<hi).forEach(t=>{const x=X(t.m),y=t.side?G:Y,s=String(t.n),w=s.length*8+12;
-  o+=`<g pointer-events="none"><rect x="${x-w/2}" y="${y-9}" width="${w}" height="18" fill="#000" stroke="#20e060"/><text x="${x}" y="${y+4}" fill="#20ff60" font-family="monospace" font-size="12" text-anchor="middle">${esc(s)}</text></g>`});
+  o+=`<g pointer-events="none"><rect x="${x-w/2}" y="${y-9}" width="${w}" height="18" fill="#000" stroke="#20e060"/><text x="${x}" y="${y+4}" fill="#20ff60" font-family="monospace" font-size="12" text-anchor="middle">${esc(s)}</text>${t.g?txt(x,y+22,t.g,'#ffe000',11,'middle'):''}</g>`});
  // Untere Meldeleiste
  o+=`<path d="M0 605H${W}" stroke="#fff"/>`;
  const knopf=(x,t,d)=>`<g data-bf="${d}" style="cursor:pointer"><rect x="${x}" y="618" width="190" height="26" fill="#000" stroke="#fff"/>${txt(x+95,636,t,'#fff',11,'middle')}</g>`;
@@ -1305,7 +1309,7 @@ window.FDL_SET=(on,name)=>{fdl=!!on;window.FDL_STATION_NAME=name||'';if(on){fdlP
 function fdlTable(){
  const km=m=>(m/1000).toFixed(1),rows=[];
  KI.forEach((k,i)=>{const w=[...zlWait].find(x=>x.startsWith(k.nr+'|')),auto=k.auto||zl;
-  const st=k.v>.5?'fährt':k.wait>0?'Aufenthalt im Bahnhof':w?'wartet vor S'+(+w.split('|')[1]+1):'steht';
+  const st=k.v>.5?'fährt':kiGrund(k)||'steht';
   rows.push([k.nr,'KI-Zug',km(k.m),(k.v*3.6).toFixed(0),st,auto?'automatisch':'Handbetrieb',`<button data-act="ki-auto:${i}">${k.auto?'Automatik aus':'Automatik ein'}</button>`])});
  OPPS.forEach((o,i)=>{const auto=o.auto||zl,p=oppPos(o),dep=o.tl!=null&&o.ct>o.tl;
   const st=dep?'verlässt den Abschnitt':!(o.rel||auto)?'wartet außerhalb (Einfahrt nicht freigegeben)':o.ct<o.tA?'fährt ein':'steht im Überholgleis';
