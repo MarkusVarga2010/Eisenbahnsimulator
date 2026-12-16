@@ -1,0 +1,80 @@
+<!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stellpult</title>
+<style>body{margin:0;background:#000;color:#ddd;font:13px Arial,sans-serif}svg{display:block;width:100%;min-width:900px;font-weight:700}
+.bar{display:flex;gap:8px;padding:6px 10px;align-items:center}button{font:700 12px Arial;padding:7px 12px;cursor:pointer}button.on{background:#ffe000}
+#log{height:80px;overflow:auto;padding:4px 10px;color:#ffe000;font:12px monospace}[data-k]{cursor:pointer}</style>
+<div style="overflow:auto"><svg id="s" viewBox="0 0 1200 500"></svg></div>
+<div class="bar"><button id="auto">Zuglenkung: Aus</button><button id="fha">Fahrstraße auflösen</button><span id="hint"></span></div><div id="log"></div>
+<script>
+// Nur aus dem Stellwerk eines diensthabenden Fahrdienstleiters aufrufbar
+if(typeof window!=='undefined'&&!window.parent?.IST_FDL?.()){document.body.textContent='Kein Zugriff: nur für den Fahrdienstleiter im Dienst.';throw new Error('kein Zugriff')}
+const Y=i=>90+i*80, LX=(s,i)=>s==='L'?230+i*45:970-i*45, END={L:30,R:1170}, SX={L:150,R:1050}, LINES=[1,2];
+const NAME={L1:'A',L2:'B',R1:'F',R2:'G'};
+let trains=[],routes=[],start=null,auto=false,cancel=false,nr=2100,nextSpawn=0,now=0;
+const $=id=>document.getElementById(id);
+const log=t=>{const d=document.createElement('div');d.textContent=new Date().toLocaleTimeString('de-AT')+'  '+t;$('log').prepend(d);while($('log').children.length>40)$('log').lastChild.remove()};
+// Elemente einer Fahrstraße: Weichen der Weichenstraße plus Zielgleis bzw. Streckengleis
+function elems(s,l,t){const e=[];for(let i=Math.min(l,t);i<=Math.max(l,t);i++)e.push(s+'W'+i);return e}
+const locked=e=>routes.some(r=>r.el.includes(e));
+const onTrack=t=>trains.find(z=>z.track===t&&z.state!=='wartet');
+const onLine=k=>trains.find(z=>z.line===k&&(z.state==='wartet'||z.state==='aus'));
+function setRoute(a,b){ // a,b: {type:'entry'|'track'|'line', s, i}
+ let r,z;
+ if(a.type==='entry'&&b.type==='track'){
+  z=trains.find(z=>z.state==='wartet'&&z.line===a.s+a.i);if(!z)return log('Kein Zug vor Signal '+NAME[a.s+a.i]+'.');
+  if(onTrack(b.i)||locked('T'+b.i))return log('Abgewiesen: Gleis '+(b.i+1)+' belegt oder gesichert.');
+  r={z,kind:'ein',s:a.s,l:a.i,t:b.i,el:[...elems(a.s,a.i,b.i),'T'+b.i]};
+ }else if(a.type==='track'&&b.type==='line'){
+  z=onTrack(a.i);if(!z||z.state!=='steht')return log('Auf Gleis '+(a.i+1)+' steht kein abfahrbereiter Zug.');
+  if(a.s!==b.s||b.s===z.from)return log('Abgewiesen: falsche Fahrtrichtung.');
+  if(onLine(b.s+b.i))return log('Abgewiesen: Strecke '+NAME[b.s+b.i]+' belegt.');
+  r={z,kind:'aus',s:b.s,l:b.i,t:a.i,el:[...elems(b.s,b.i,a.i),'S'+b.s+b.i]};
+ }else return log('Ungültige Start-Ziel-Kombination.');
+ if(routes.some(x=>x.z===z))return;
+ const k=r.el.find(locked);if(k)return log('Abgewiesen: feindliche Fahrstraße.');
+ r.ready=now+2;routes.push(r);log('Fahrstraße für '+z.n+' wird eingestellt, Weichen laufen um.');
+}
+function path(r){const {s,l,t}=r,p=[[SX[s]+(s==='L'?-55:55),Y(l)],[LX(s,l),Y(l)],[LX(s,t),Y(t)],[600,Y(t)]];
+ return r.kind==='ein'?p:[[600,Y(t)],[LX(s,t),Y(t)],[LX(s,l),Y(l)],[END[s],Y(l)]]}
+const len=p=>p.slice(1).reduce((a,q,i)=>a+Math.hypot(q[0]-p[i][0],q[1]-p[i][1]),0);
+function at(p,d){for(let i=1;i<p.length;i++){const a=p[i-1],b=p[i],n=Math.hypot(b[0]-a[0],b[1]-a[1]);if(d<=n&&n)return[a[0]+(b[0]-a[0])*d/n,a[1]+(b[1]-a[1])*d/n];d-=n}return p.at(-1)}
+function spawn(){const free=['L1','L2','R1','R2'].filter(k=>!onLine(k)&&!locked('S'+k));if(!free.length||trains.length>=5)return;
+ const k=free[Math.random()*free.length|0],z={n:['R','REX','G','S'][Math.random()*4|0]+' '+(nr+=3),line:k,from:k[0],state:'wartet'};trains.push(z);log(z.n+' meldet sich vor Einfahrsignal '+NAME[k]+'.')}
+function autoRoute(){for(const z of trains){if(routes.some(r=>r.z===z))continue;
+ if(z.state==='wartet'){const s=z.from,l=+z.line[1],t=[l,0,3,4,1,2].find(t=>!onTrack(t)&&!locked('T'+t)&&![...elems(s,l,t)].some(locked));if(t!==undefined)setRoute({type:'entry',s,i:l},{type:'track',i:t})}
+ else if(z.state==='steht'&&now>z.dep){const s=z.from==='L'?'R':'L',l=LINES.find(l=>!onLine(s+l)&&![...elems(s,l,z.track),'S'+s+l].some(locked));if(l)setRoute({type:'track',s,i:z.track},{type:'line',s,i:l})}}}
+function step(dt){now+=dt;if(now>nextSpawn){spawn();nextSpawn=now+9}
+ if(auto&&(now|0)!==((now-dt)|0))autoRoute();
+ for(const r of [...routes]){if(now<r.ready)continue;const z=r.z,p=path(r);
+  if(!r.go){r.go=true;r.d=0;z.state=r.kind;z.track=r.t;if(r.kind==='aus')z.line=r.s+r.l}
+  r.d+=dt*90;
+  if(r.d>=len(p)){routes.splice(routes.indexOf(r),1);
+   if(r.kind==='ein'){z.state='steht';z.line=null;z.dep=now+6;log(z.n+' in Gleis '+(r.t+1)+' angekommen.')}
+   else{trains.splice(trains.indexOf(z),1);log(z.n+' ausgefahren.')}}}}
+const line=(p,c,d='42 4',w=4)=>`<path d="M${p.join('L')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-dasharray="${d}"/>`;
+const txt=(x,y,t,c='#fff',s=12)=>`<text x="${x}" y="${y}" fill="${c}" font-size="${s}" text-anchor="middle">${t}</text>`;
+function sig(x,y,green,k,label){const c=green?'#20e060':'#ff1c1c',sel=start&&start.k===k;
+ return `<g data-k="${k}"><rect x="${x-26}" y="${y-30}" width="52" height="24" fill="transparent" stroke="${sel?'#ffe000':'none'}" stroke-width="2"/><circle cx="${x-14}" cy="${y-18}" r="7" fill="${c}"/><circle cx="${x}" cy="${y-18}" r="7" fill="${c}"/>${line([[x+7,y-18],[x+16,y-18]],c,'none',2)}${line([[x+16,y-26],[x+16,y-10]],c,'none',2)}${txt(x-7,y-33,label,c,10)}</g>`}
+function draw(){let o=`<rect x="500" y="8" width="200" height="30" fill="none" stroke="#fff" stroke-width="2"/>`+txt(600,28,'Linksheim (Li) 01','#fff',14);
+ for(const s of['L','R']){o+=line([[LX(s,0),Y(0)],[LX(s,4),Y(4)]],'#bbb','14 5');
+  for(const l of LINES){const occ=onLine(s+l);o+=line([[END[s],Y(l)],[LX(s,l),Y(l)]],occ?'#ff1c1c':'#d8c800')+txt(s==='L'?14:1186,Y(l)+5,NAME[s+l],'#ffe000',14)
+   +`<g data-k="line:${s}:${l}"><rect x="${s==='L'?28:1112}" y="${Y(l)-12}" width="60" height="24" fill="transparent" stroke="#1ea0ff"/></g>`
+   +sig(SX[s],Y(l),routes.some(r=>r.go&&r.kind==='ein'&&r.s===s&&r.l===l),'entry:'+s+':'+l,NAME[s+l])}}
+ for(let i=0;i<5;i++){o+=line([[LX('L',i),Y(i)],[LX('R',i),Y(i)]],onTrack(i)?'#ff1c1c':'#d8c800')
+   +`<g data-k="track::${i}"><rect x="560" y="${Y(i)-14}" width="80" height="28" fill="transparent"/>${txt(600,Y(i)+22,'Gleis '+(i+1),'#ffe000')}</g>`;
+  for(const s of['L','R']){const x=s==='L'?480:720;o+=sig(x,Y(i),routes.some(r=>r.go&&r.kind==='aus'&&r.s===s&&r.t===i),'track:'+s+':'+i,(s==='L'?'N':'P')+(i+1))+txt(LX(s,i)+(s==='L'?-14:14),Y(i)+18,(s==='L'?1:11)+i,'#ffe000',11)}}
+ for(const r of routes){const p=path(r),blink=now<r.ready&&(now*4|0)%2;if(!blink)o+=line(p,r.go?'#ff1c1c':'#fff','42 4',5)}
+ for(const z of trains){const r=routes.find(r=>r.z===z&&r.go);let x,y;
+  if(r)[x,y]=at(path(r),r.d);else if(z.state==='wartet'){x=z.from==='L'?95:1105;y=Y(+z.line[1])}else{x=600;y=Y(z.track)}
+  o+=`<g pointer-events="none"><rect x="${x-34}" y="${y-9}" width="68" height="18" fill="#000" stroke="#20e060"/>${txt(x,y+4,z.n,'#20ff60')}</g>`}
+ $('s').innerHTML=o+txt(1100,485,new Date().toLocaleString('de-AT'),'#aaa')}
+$('s').addEventListener('pointerdown',e=>{const g=e.target.closest('[data-k]');if(!g)return;const k=g.dataset.k,[type,s,i]=k.split(':'),el={type,s,i:+i,k};
+ if(cancel){const r=routes.find(r=>!r.go&&(type==='entry'?r.kind==='ein'&&r.s===s&&r.l===+i:r.kind==='aus'&&r.t===+i));cancel=false;$('fha').className='';
+  if(r){routes.splice(routes.indexOf(r),1);log('Fahrstraße aufgelöst.')}else log('Nichts aufzulösen (Zug fährt schon oder keine Fahrstraße).')}
+ else if(!start){if(type==='entry'||(type==='track'&&s))start=el}
+ else{if(k!==start.k)setRoute(start,el);start=null}
+ draw()});
+$('auto').onclick=()=>{auto=!auto;$('auto').textContent='Zuglenkung: '+(auto?'Ein':'Aus');$('auto').className=auto?'on':''};
+$('fha').onclick=()=>{cancel=!cancel;start=null;$('fha').className=cancel?'on':''};
+$('hint').textContent='Erst Startsignal, dann Ziel antippen (Gleis bzw. blauer Rahmen am Streckenende).';
+let last=Date.now();setInterval(()=>{const t=Date.now();step(Math.min(.5,(t-last)/1000));last=t;draw()},100);
+</script></html>

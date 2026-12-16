@@ -6,10 +6,9 @@ const css=document.createElement('style');css.textContent=`#ov .wl h1{font-size:
 const s=window.OEBB_SERVICE,h=q('header h1'),sub=q('header .sub'),img=q('header img');if(img)img.remove();
 h.textContent=RT.name;const k=document.createElement('div');k.textContent='Du fährst heute'+(s?': '+s.type+' '+s.number:'');k.style.cssText='font:700 18px system-ui;color:#ff8a80';h.before(k);
 sub.textContent=RT.km.toFixed(1).replace('.',',')+' km, Abfahrt '+clk(0);document.title='Du fährst heute: '+RT.name;go.textContent='Abfahrt in '+ST[0].n;
-const act=q('.act'),fdl=document.createElement('button'),lst=document.createElement('button'),neu=document.createElement('button'),hint=document.createElement('small');
-fdl.textContent='Ins Stellwerk';lst.textContent='Leitstelle: alle Züge';neu.textContent='Andere Strecke zuweisen';
-const start=tab=>{if(tab==='alle'&&!window.LEITSTELLE){hint.textContent='Dafür mit dem Leitstellen-Konto anmelden.';return}window.STW_OPEN('karte')};
-fdl.onclick=()=>start('karte');lst.onclick=()=>start('alle');neu.onclick=()=>neueStrecke();act.append(fdl,lst);if(typeof neueStrecke==='function')act.append(neu);act.append(hint);
+const act=q('.act'),neu=document.createElement('button'),hint=document.createElement('small');
+neu.textContent='Andere Strecke zuweisen';
+neu.onclick=()=>neueStrecke();if(typeof neueStrecke==='function')act.append(neu);act.append(hint);
 q('header').after(act);const mp=document.getElementById('mpbox');if(mp)act.after(mp);
 const l=document.createElement('label'),ki=document.createElement('select');l.textContent='KI-Züge';ki.id='ki';[['0','Aus'],['2','2 Züge'],['4','4 Züge']].forEach(([v,t])=>ki.add(new Option(t,v,v==='2',v==='2')));
 (q('.setup details div')||q('.setup details')).append(l,ki);
