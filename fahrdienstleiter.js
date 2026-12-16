@@ -6,6 +6,8 @@
   const $ = id => document.getElementById(id);
   const gate = document.createElement("div");
   gate.id = "fdlGate";
+  // Tastatur gehört im Anmeldefenster den Eingabefeldern: die Fahrtasten des Spiels (z. B. S) dürfen das Tippen nicht abfangen
+  for (const ev of ["keydown", "keyup", "keypress"]) gate.addEventListener(ev, e => e.stopPropagation());
   const css = document.createElement("style");
   css.textContent = `#fdlGate{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;overflow:auto;background:radial-gradient(ellipse at top,#1d2530,#07090c 70%);color:#eef;font:16px system-ui,sans-serif}
 #fdlGate .k{width:min(520px,100%);padding:26px 24px;border:1px solid #38404d;border-radius:12px;background:rgba(14,18,24,.92);box-shadow:0 20px 60px #000a}
