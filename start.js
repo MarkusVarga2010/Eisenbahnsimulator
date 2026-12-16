@@ -8,8 +8,8 @@ h.textContent=RT.name;const k=document.createElement('div');k.textContent='Du f�
 sub.textContent=RT.km.toFixed(1).replace('.',',')+' km, Abfahrt '+clk(0);document.title='Du f채hrst heute: '+RT.name;go.textContent='Abfahrt in '+ST[0].n;
 const act=q('.act'),fdl=document.createElement('button'),lst=document.createElement('button'),neu=document.createElement('button'),hint=document.createElement('small');
 fdl.textContent='Ins Stellwerk';lst.textContent='Leitstelle: alle Z체ge';neu.textContent='Andere Strecke zuweisen';
-const start=tab=>{if(go.disabled){hint.textContent='Bitte zuerst anmelden (unten bei Konto & Stellwerk).';return}if(tab==='alle'&&!window.LEITSTELLE){hint.textContent='Daf체r mit dem Leitstellen-Konto anmelden.';return}go.click();window.STW_OPEN(tab)};
-fdl.onclick=()=>start('bild');lst.onclick=()=>start('alle');neu.onclick=()=>neueStrecke();act.append(fdl,lst);if(typeof neueStrecke==='function')act.append(neu);act.append(hint);
+const start=tab=>{if(tab==='alle'&&!window.LEITSTELLE){hint.textContent='Daf체r mit dem Leitstellen-Konto anmelden.';return}window.STW_OPEN('karte')};
+fdl.onclick=()=>start('karte');lst.onclick=()=>start('alle');neu.onclick=()=>neueStrecke();act.append(fdl,lst);if(typeof neueStrecke==='function')act.append(neu);act.append(hint);
 q('header').after(act);const mp=document.getElementById('mpbox');if(mp)act.after(mp);
 const l=document.createElement('label'),ki=document.createElement('select');l.textContent='KI-Z체ge';ki.id='ki';[['0','Aus'],['2','2 Z체ge'],['4','4 Z체ge']].forEach(([v,t])=>ki.add(new Option(t,v,v==='2',v==='2')));
 (q('.setup details div')||q('.setup details')).append(l,ki);

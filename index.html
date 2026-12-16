@@ -1111,7 +1111,7 @@ function kiSpawn(){KI.forEach(k=>k.tr.cars.forEach(c=>sc.remove(c.g)));KI=[];con
  for(let i=0;i<n;i++){const ty=OPK[i%OPK.length],m=S.x+4000*(i+1);if(m<KM*1000-300)KI.push({nr:kiNum(i%2?'R':'REX',i*2+1),ty,tr:mkTrain(ty),m,v:0,wait:0,stop:null})}}
 let kiOn=false;
 (function kiTick(now){const dt=Math.min(.2,Math.max(0,(now-kiLast)/1000));kiLast=now;requestAnimationFrame(kiTick);
- const ov=document.getElementById('ov');if(!ov.classList.contains('hide')&&getComputedStyle(ov).display!=='none'){return}
+ const ov=document.getElementById('ov');if(!document.getElementById('stwPanel')?.classList.contains('on')&&!ov.classList.contains('hide')&&getComputedStyle(ov).display!=='none')return;
  if(!kiOn){kiOn=true;kiSpawn()}
  for(const k of KI){
   // Haltepunkt: gesperrtes Signal, Vordermann oder eigener Zug
@@ -1123,7 +1123,7 @@ let kiOn=false;
   k.v+=Math.max(-1.2*dt,Math.min(.5*dt,want-k.v));k.m=Math.max(k.m,Math.min(k.m+k.v*dt,Math.max(k.m,lim)));
   if(k.wait>0)k.wait-=dt;else if(st&&st.km*1000-k.m<4&&k.v<1){k.stop=st;k.wait=30;k.v=0}
   place(k.tr,k.m,1,()=>0,true)}
- const n=KI.length;KI=KI.filter(k=>{if(k.m<KM*1000-50)return true;k.tr.cars.forEach(c=>sc.remove(c.g));return false});if(KI.length<n)stwLog('KI-Zug hat den Endbahnhof erreicht.')
+ for(const k of KI)if(k.m>=KM*1000-50&&S.x>1500){k.m=0;k.v=0;k.stop=null;stwLog(k.nr+' beginnt einen neuen Umlauf.')}
 })(performance.now());
 const kiIn=(a,b)=>KI.some(k=>k.m>a&&k.m-k.tr.len<b);
 const secEnd=q=>stwSignalSection(q)[1];
@@ -1139,11 +1139,12 @@ const css=document.createElement('style');css.textContent=`#stwToggle{position:f
 #stwBody table{width:100%;border-collapse:collapse;font:13px monospace}#stwBody td,#stwBody th{border-bottom:1px solid #333;padding:4px 8px;text-align:left}
 #stwLog{height:74px;overflow:auto;background:#0b0b0b;border-top:2px solid #555;padding:4px 8px;font:12px monospace;color:#ffd800}`;document.head.appendChild(css);
 const stwBtn=document.createElement('button');stwBtn.id='stwToggle';stwBtn.textContent='Stellwerk';document.body.appendChild(stwBtn);
-const stw=document.createElement('div');stw.id='stwPanel';stw.innerHTML=`<div class="sbar"><strong id="stwRoute"></strong><button data-tab="bild" class="on">Gleisbild</button><button data-tab="alle">Alle Züge</button><b class="z" id="stwClock"></b><button id="stwClose">Zum Führerstand</button></div><div id="stwBody"></div><div id="stwLog"></div><div class="sbar"><span id="stwSel">Signal oder Weiche im Gleisbild antippen</span><button data-cmd="fahrt">Fahrstraße stellen</button><button data-cmd="halt">Signal Halt</button><button data-cmd="auto">Automatik</button><button data-cmd="weiche">Weiche umstellen</button></div>`;document.body.appendChild(stw);
-const stw$=id=>stw.querySelector('#'+id);let stwTimer=null,stwTab='bild',sel=null;
+const stw=document.createElement('div');stw.id='stwPanel';stw.innerHTML=`<div class="sbar"><strong id="stwRoute"></strong><button data-tab="karte" class="on">Karte</button><button data-tab="bild">Gleisbild</button><button data-tab="alle">Alle Züge</button><b class="z" id="stwClock"></b><button id="stwClose">Zum Führerstand</button></div><div id="stwBody"></div><div id="stwLog"></div><div class="sbar"><span id="stwSel">Signal oder Weiche im Gleisbild antippen</span><button data-cmd="fahrt">Fahrstraße stellen</button><button data-cmd="halt">Signal Halt</button><button data-cmd="auto">Automatik</button><button data-cmd="weiche">Weiche umstellen</button></div>`;document.body.appendChild(stw);
+const stw$=id=>stw.querySelector('#'+id);let stwTimer=null,stwTab='karte',sel=null;
 function stwLog(t){const l=document.getElementById('stwLog');if(!l)return;const d=document.createElement('div');d.textContent=new Date().toLocaleTimeString('de-AT')+'  '+t;l.prepend(d);while(l.children.length>50)l.lastChild.remove()}
-function stwOpen(on,tab){stw.classList.toggle('on',on);stwBtn.style.display=on?'none':'block';clearInterval(stwTimer);if(tab)stwSetTab(tab);if(on){stwDraw();stwTimer=setInterval(stwDraw,500)}}
-function stwSetTab(t){stwTab=t;stw.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));stwDraw()}
+function stwOpen(on,tab){stw.classList.toggle('on',on);stwBtn.style.display=on?'none':'block';clearInterval(stwTimer);if(on)stwSetTab(tab||stwTab);if(on){stwDraw();stwTimer=setInterval(stwDraw,500)}}
+function stwSetTab(t){stwTab=t;stw.querySelectorAll('[data-tab]').forEach(b=>b.classList.toggle('on',b.dataset.tab===t));window.STW_KARTE?.(t==='karte');stwDraw()}
+document.getElementById('go')?.addEventListener('click',()=>{kiOn=false});
 window.STW_OPEN=tab=>stwOpen(true,tab);
 stwBtn.onclick=()=>stwOpen(true);stw$('stwClose').onclick=()=>stwOpen(false);
 stw.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>stwSetTab(b.dataset.tab));
@@ -1184,11 +1185,12 @@ function alleZuege(){
  const rows=trainsHere().map(t=>[t.n,t.art,RT.name,(t.m/1000).toFixed(1),t.v==null?'–':t.v.toFixed(0)]);
  for(const z of window.BETRIEB?.()||[])rows.push([z.display_name,'Spieler',ROUTES[z.route_id]?.name||z.route_id,(+z.km).toFixed(1),(+z.speed_kmh).toFixed(0)]);
  // Übrige Strecken: KI-Umlauf aus der Uhrzeit berechnet, daher für alle Konten gleich
- Object.keys(ROUTES).forEach((id,i)=>{if(id===ROUTE_ID)return;const km=ROUTES[id].km,p=((Date.now()/1000*.022+i*7.3)%(2*km));rows.push([kiNum('R',100+i),'KI',ROUTES[id].name,(p<km?p:2*km-p).toFixed(1),'80'])});
+ for(const t of window.KI_FLOTTE?.()||[])rows.push([t.n,'KI',ROUTES[t.id].name,t.km.toFixed(1),String(t.v)]);
  return `<p>${rows.length} Züge${window.LEITSTELLE?' · angemeldet als Leitstelle':''}</p><table><tr><th>Zug</th><th>Art</th><th>Strecke</th><th>km</th><th>km/h</th></tr>${rows.map(r=>'<tr>'+r.map(v=>'<td>'+esc(v)+'</td>').join('')+'</tr>').join('')}</table>`}
+window.STW_TRAINS=trainsHere;
 function stwDraw(){if(!stw.classList.contains('on'))return;
  stw$('stwRoute').textContent='ESTW '+RT.name;stw$('stwClock').textContent=typeof clk==='function'?clk(S.t):'';
- const b=stw$('stwBody'),top=b.scrollTop,left=b.scrollLeft;b.innerHTML=stwTab==='bild'?gleisbild():alleZuege();b.scrollTop=top;b.scrollLeft=left;
+ const b=stw$('stwBody'),top=b.scrollTop,left=b.scrollLeft;if(stwTab==='karte')return;b.innerHTML=stwTab==='bild'?gleisbild():alleZuege();b.scrollTop=top;b.scrollLeft=left;
  const q=sel&&sel.t==='s'?SG[sel.i]:null,main=q&&(q.kind==='E'||q.kind==='B');
  if(sel)stw$('stwSel').textContent='Gewählt: '+(sel.t==='s'?'Signal '+q.kind+(sel.i+1)+(main?'':' (automatisch)'):'Weiche W'+(sel.i+1));
  stw.querySelectorAll('[data-cmd]').forEach(x=>x.disabled=x.dataset.cmd==='weiche'?sel?.t!=='w':!main)}
@@ -1199,5 +1201,6 @@ function stwDraw(){if(!stw.classList.contains('on'))return;
 <script src="startansage.js"></script>
 <script src="landmarken.js"></script>
 <script src="multiplayer.js"></script>
+<script src="karte.js"></script>
 <script src="start.js"></script>
 </body></html>

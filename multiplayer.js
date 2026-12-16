@@ -172,6 +172,7 @@ async function loadStellwerkCommands() {
 // ---------- Österreichweite Live-Betriebsdaten ----------
 const BETRIEBSZUG_ID = () => authUser ? authUser.id + ":" + ich : "";
 let betriebsZuege = [], lastBetriebSave = 0, lastBetriebLoad = 0, betriebBusy = false;
+window.BETRIEB = () => betriebsZuege;
 function betriebKmLabel(km) { return Number(km).toFixed(1).replace(".", ",") + " km"; }
 function betriebAbschnitt(z) {
   const r = ROUTES[z.route_id]; if (!r) return "Unbekannter Streckenabschnitt";
@@ -665,4 +666,3 @@ if (room()) connect();
 if (eingerichtet()) { pan.classList.remove("hide"); connectRadar(); radarLoad(); openMap(); cloudStand(); }
 })();
 
-window.BETRIEB = () => betriebsZuege;
