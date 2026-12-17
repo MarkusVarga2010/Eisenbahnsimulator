@@ -397,13 +397,18 @@ function radarIn(m) {
   if (!m || typeof m.id !== "string" || !ROUTES[m.r] || !Number.isFinite(m.km) || !Number.isFinite(m.v)) return;
   let p = RR.get(m.id);
   if (!p) { if (RR.size >= 60) return; p = { key: m.id, farbe: FARBEN[RR.size % FARBEN.length], shown: m.km, lit: 0 }; RR.set(m.id, p); }
-  Object.assign(p, { rp: typeof m.rp === "string" ? m.rp : "", n: String(m.n).slice(0, 16), r: m.r, km: clamp(m.km, 0, ROUTES[m.r].km), v: clamp(m.v, 0, 600), d: m.d === -1 ? -1 : 1, a: !!m.a, seen: performance.now() });
+  Object.assign(p, { rp: typeof m.rp === "string" ? m.rp : "", n: String(m.n).slice(0, 16), r: m.r, km: clamp(m.km, 0, ROUTES[m.r].km), v: clamp(m.v, 0, 600), d: m.d === -1 ? -1 : 1, a: !!m.a, g: Array.isArray(m.g) ? m.g.filter(Number.isFinite).slice(0, 8) : [], seen: performance.now() });
   if (Math.abs(p.shown - p.km) > .5) p.shown = p.km;
 }
+// Lokführer auf dieser Strecke für das Stellwerk (Meter in der eigenen Fahrtrichtung)
+window.STW_SPIELER = () => (!rch && connectRadar(), [...RR.values()]).filter(p => p.a && p.r === ROUTE_ID && performance.now() - p.seen < 10000).map(p => {
+  const gleich = p.d === (REV ? -1 : 1), um = km => (gleich ? km : KM - km) * 1000;
+  return { n: p.n, m: um(p.km + p.v / 3600 * (performance.now() - p.seen) / 1000), v: p.v, side: gleich ? 0 : 1, gegen: p.g.map((km, i) => ({ n: "G " + (5000 + i), m: um(km), side: gleich ? 1 : 0 })) };
+});
 function sendRadar() {
   if (!rch || !radarOn) return;
   rch.send({ type: "broadcast", event: "r", payload: { id: ich, n: myName(), r: ROUTE_ID, rp, km: +clamp(myKm(), 0, KM).toFixed(3),
-    v: S.started && !S.paused ? +(S.v * S.ts).toFixed(1) : 0, d: REV ? -1 : 1, a: S.started ? 1 : 0 } });
+    v: S.started && !S.paused ? +(S.v * S.ts).toFixed(1) : 0, d: REV ? -1 : 1, a: S.started && !window.IST_FDL?.() ? 1 : 0, g: S.started ? (window.STW_GEGEN?.() || []) : [] } });
 }
 
 // ---------- Chat und Hupe ----------

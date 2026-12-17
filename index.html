@@ -224,7 +224,7 @@ function stwSectionOccupied(q){
  // Die Zuglänge wird mit einem Sicherheitszuschlag von 100 m berücksichtigt.
  const next=SG.filter(x=>(x.kind==="E"||x.kind==="B")&&x.m>q.m+1).sort((a,b)=>a.m-b.m)[0];
  const end=next?next.m:KM*1000;
- const positions=[...(window.IST_FDL?.()?[]:[S.x]),...OPPS.map(o=>oppPos(o))].filter(Number.isFinite);
+ const positions=[...(window.STW_SPIELER?.()||[]).filter(p=>!p.side).map(p=>p.m),...(window.IST_FDL?.()?[]:[S.x]),...OPPS.map(o=>oppPos(o))].filter(Number.isFinite);
  return positions.some(m=>m>=q.m-100&&m<=end+100);
 }
 let isRed=q=>q.kind==="X"?q.i===S.ns:q.manual==="halt"?true:q.manual==="fahrt"?stwSectionOccupied(q):!!(q.r&&S.x<q.m+5&&(q.r.until==null||S.t<q.r.until));
@@ -1121,6 +1121,7 @@ let kiOn=false;
   // Haltepunkt: gesperrtes Signal, Vordermann oder eigener Zug
   let lim=KM*1000+2000;for(const q of SG)if((q.kind==='E'||q.kind==='B')&&q.manual==='halt'&&!k.auto&&q.m-k.m>5)lim=Math.min(lim,q.m-15);
   for(const o of KI)if(o!==k&&o.m>k.m)lim=Math.min(lim,o.m-o.tr.len-300);
+  for(const p of window.STW_SPIELER?.()||[])if(!p.side&&p.m>k.m)lim=Math.min(lim,p.m-400);
   if(!fdl&&S.x>k.m)lim=Math.min(lim,S.x-600);
   const st=ST.find(s=>s.halt&&s.km*1000>k.m-5&&s!==k.stop);if(st)lim=Math.min(lim,st.km*1000);
   const want=k.wait>0?0:Math.min(25,Math.sqrt(Math.max(0,lim-k.m)));
@@ -1160,7 +1161,7 @@ stw.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>stwSetTab(b.dataset.
 stw$('stwBody').addEventListener('pointerdown',e=>{const el=e.target.closest('[data-el]');if(el){const [t,i]=el.dataset.el.split(':');if(stwArm!=null&&t==='s'){if(!canOp()){stwArm=null;return}return strasseZiel(+i)}sel={t,i:+i};stwDraw()}});
 stw.querySelectorAll('[data-cmd]').forEach(b=>b.onclick=()=>{if(!sel)return;if(b.dataset.cmd==='stoer'){if(sel.t!=='w'||!stoer.has(sel.i))return stwLog('Keine gestörte Weiche gewählt.');const i=sel.i;stwLog('Techniker für W'+(i+1)+' angefordert (ca. 12 s).');setTimeout(()=>{stoer.delete(i);stwLog('W'+(i+1)+' wieder in Ordnung.');stwDraw()},12000);return}if(b.dataset.cmd==='strasse'){if(sel.t!=='s')return;stwArm=sel.i;stwLog('Start S'+(sel.i+1)+' gewählt – jetzt Zielsignal antippen.');stwDraw();return}if(sel.t==='s')stwSetSignal(sel.i,b.dataset.cmd);else stwSetSwitch(sel.i);stwDraw()});
 function stwSignalSection(q){const next=SG.filter(x=>(x.kind==='E'||x.kind==='B')&&x.m>q.m+1).sort((a,b)=>a.m-b.m)[0];return [q.m,next?next.m:KM*1000]}
-const allPos=()=>[...(fdl?[]:[S.x]),...OPPS.map(o=>oppPos(o)),...KI.map(k=>k.m)].filter(Number.isFinite);
+const allPos=()=>[...(window.STW_SPIELER?.()||[]).filter(p=>!p.side).map(p=>p.m),...(fdl?[]:[S.x]),...OPPS.map(o=>oppPos(o)),...KI.map(k=>k.m)].filter(Number.isFinite);
 function stwSwitchOccupied(i){const d=XSD[i];return !d||allPos().some(m=>m>=d[0]*1000-120&&m<=d[1]*1000+120)}
 function stwRouteConflicts(q){const [a,b]=stwSignalSection(q);return SG.some(o=>{if(o===q||o.manual!=='fahrt'||(o.kind!=='E'&&o.kind!=='B'))return false;const [c,d]=stwSignalSection(o);return Math.max(a,c)<Math.min(b,d)})}
 function stwSwitchLocked(i){const d=XSD[i];return !d||SG.some(q=>{if(q.manual!=='fahrt'||(q.kind!=='E'&&q.kind!=='B'))return false;const [a,b]=stwSignalSection(q);return d[1]*1000>=a&&d[0]*1000<=b})}
@@ -1195,7 +1196,13 @@ window.STW_REMOTE_APPLY=(type,id,value)=>{if(fdl)return false; // der Fahrdienst
  if(type==='signal'){const q=SG[i];if(!q||(value==='fahrt'&&(stwSectionOccupied(q)||stwRouteConflicts(q))))return false;q.manual=value;sigUpdate();return true}
  if(!STW_SWITCH_AVAILABLE[i]||stwSwitchOccupied(i)||stwSwitchLocked(i))return false;STW_SWITCH_ROUTE[i]=value==='abzweig';return true};
 const esc=t=>String(t).replace(/[&<>"]/g,c=>'&#'+c.charCodeAt(0)+';');
-function trainsHere(){return [...(fdl?[]:[{n:window.OEBB_SERVICE?window.OEBB_SERVICE.type+' '+window.OEBB_SERVICE.number:'Eigener Zug',m:S.x,v:S.v*3.6,c:'#ffd800',art:'Du'}]),...KI.map(k=>({n:k.nr,g:kiGrund(k),m:k.m,v:k.v*3.6,c:'#4fd8ff',art:'KI'})),...OPPS.map((o,i)=>({n:'G '+(5000+i),m:oppPos(o),v:null,c:'#ff8cf0',art:'Gegenzug',side:1}))].filter(t=>Number.isFinite(t.m)&&t.m>=-300&&t.m<=KM*1000).map(t=>({...t,m:Math.max(0,t.m)}))}
+window.STW_GEGEN=()=>OPPS.map(o=>+(oppPos(o)/1000).toFixed(3));
+function trainsHere(){const sp=window.STW_SPIELER?.()||[];let t=trainsBasis();if(!sp.length)return t;
+ // Fährt ein Lokführer, gelten im Dienst seine Gegenzüge statt der eigenen
+ if(fdl)t=t.filter(z=>z.art!=='Gegenzug');
+ const neu=[...sp.map(p=>({n:p.n,m:p.m,v:p.v,side:p.side,c:'#ffd800',art:'Lokführer'})),...(fdl?sp[0].gegen.map(g=>({...g,v:null,c:'#ff8cf0',art:'Gegenzug'})):[])];
+ return t.concat(neu.filter(z=>z.m>=-300&&z.m<=KM*1000+300))}
+function trainsBasis(){return [...(fdl?[]:[{n:window.OEBB_SERVICE?window.OEBB_SERVICE.type+' '+window.OEBB_SERVICE.number:'Eigener Zug',m:S.x,v:S.v*3.6,c:'#ffd800',art:'Du'}]),...KI.map(k=>({n:k.nr,g:kiGrund(k),m:k.m,v:k.v*3.6,c:'#4fd8ff',art:'KI'})),...OPPS.map((o,i)=>({n:'G '+(5000+i),m:oppPos(o),v:null,c:'#ff8cf0',art:'Gegenzug',side:1}))].filter(t=>Number.isFinite(t.m)&&t.m>=-300&&t.m<=KM*1000).map(t=>({...t,m:Math.max(0,t.m)}))}
 let stwZoom=1,stwArm=null;const stoer=new Set();
 let stwBf=null; // gewählte Betriebsstelle im Gleisbild
 function gleisbild(){
@@ -1241,6 +1248,8 @@ function gleisbild(){
  // Zugnummern im Gleis
  T.filter(t=>t.m>=lo&&t.m<hi).forEach(t=>{const x=X(t.m),y=t.side?G:Y,s=String(t.n),w=s.length*8+12;
   o+=`<g pointer-events="none"><rect x="${x-w/2}" y="${y-9}" width="${w}" height="18" fill="#000" stroke="#20e060"/><text x="${x}" y="${y+4}" fill="#20ff60" font-family="monospace" font-size="12" text-anchor="middle">${esc(s)}</text>${t.g?txt(x,y+22,t.g,'#ffe000',11,'middle'):''}</g>`});
+ // Sprung zum Bahnhof, bei dem ein Lokführer gerade ist
+ (window.STW_SPIELER?.()||[]).slice(0,5).forEach((p,j)=>{const nah=zs.reduce((q,v,i)=>Math.abs(v.m-p.m)<Math.abs(zs[q].m-p.m)?i:q,0);o+=`<g data-bf="${nah}" style="cursor:pointer">${txt(14,20+j*16,'◎ '+p.n+'  km '+(p.m/1000).toFixed(1)+'  '+Math.round(p.v)+' km/h','#ffd800',12)}</g>`});
  // Untere Meldeleiste
  o+=`<path d="M0 605H${W}" stroke="#fff"/>`;
  const knopf=(x,t,d)=>`<g data-bf="${d}" style="cursor:pointer"><rect x="${x}" y="618" width="190" height="26" fill="#000" stroke="#fff"/>${txt(x+95,636,t,'#fff',11,'middle')}</g>`;
