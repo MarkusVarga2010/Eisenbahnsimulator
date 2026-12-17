@@ -390,6 +390,7 @@ async function connectRadar() {
   client(c);
   rch = sb.channel("pyhrn-radar", { config: { broadcast: { self: false } } });
   rch.on("broadcast", { event: "r" }, m => radarIn(m.payload))
+     .on("broadcast", { event: "funk" }, m => funkIn(m.payload))
      .on("broadcast", { event: "bye" }, m => RR.delete(String(m.payload && m.payload.id)))
      .subscribe(s => { radarOn = s === "SUBSCRIBED"; if (radarOn) lastRadar = 0; });
 }
@@ -397,20 +398,20 @@ function radarIn(m) {
   if (!m || typeof m.id !== "string" || !ROUTES[m.r] || !Number.isFinite(m.km) || !Number.isFinite(m.v)) return;
   let p = RR.get(m.id);
   if (!p) { if (RR.size >= 60) return; p = { key: m.id, farbe: FARBEN[RR.size % FARBEN.length], shown: m.km, lit: 0 }; RR.set(m.id, p); }
-  Object.assign(p, { rp: typeof m.rp === "string" ? m.rp : "", n: String(m.n).slice(0, 16), r: m.r, km: clamp(m.km, 0, ROUTES[m.r].km), v: clamp(m.v, 0, 600), d: m.d === -1 ? -1 : 1, a: !!m.a, g: Array.isArray(m.g) ? m.g.filter(Number.isFinite).slice(0, 8) : [], seen: performance.now() });
+  Object.assign(p, { rp: typeof m.rp === "string" ? m.rp : "", n: String(m.n).slice(0, 16), r: m.r, km: clamp(m.km, 0, ROUTES[m.r].km), v: clamp(m.v, 0, 600), d: m.d === -1 ? -1 : 1, a: !!m.a, vs: Number.isFinite(m.vs) ? clamp(m.vs, 0, 999) : 0, g: Array.isArray(m.g) ? m.g.filter(Number.isFinite).slice(0, 8) : [], seen: performance.now() });
   if (Math.abs(p.shown - p.km) > .5) p.shown = p.km;
 }
 // Lokführer auf dieser Strecke für das Stellwerk (Meter in der eigenen Fahrtrichtung)
 window.STW_SPIELER = () => (!rch && connectRadar(), [...RR.values()]).filter(p => p.a && p.r === ROUTE_ID && performance.now() - p.seen < 10000).map(p => {
   const gleich = p.d === (REV ? -1 : 1), um = km => (gleich ? km : KM - km) * 1000;
-  return { n: p.n, m: um(p.km + p.v / 3600 * (performance.now() - p.seen) / 1000), v: p.v, side: gleich ? 0 : 1, gegen: p.g.map((km, i) => ({ n: "G " + (5000 + i), m: um(km), side: gleich ? 1 : 0 })) };
+  return { id: p.key, vs: p.vs, n: p.n, m: um(p.km + p.v / 3600 * (performance.now() - p.seen) / 1000), v: p.v, side: gleich ? 0 : 1, gegen: p.g.map((km, i) => ({ n: "G " + (5000 + i), m: um(km), side: gleich ? 1 : 0 })) };
 });
 // Wer fährt gerade auf welcher Strecke? (für die Streckenauswahl im Stellwerk)
 window.STW_ONLINE = k => [...RR.values()].filter(p => p.a && p.r === k && performance.now() - p.seen < 10000).map(p => p.n);
 function sendRadar() {
   if (!rch || !radarOn) return;
   rch.send({ type: "broadcast", event: "r", payload: { id: ich, n: myName(), r: ROUTE_ID, rp, km: +clamp(myKm(), 0, KM).toFixed(3),
-    v: S.started && !S.paused ? +(S.v * S.ts).toFixed(1) : 0, d: REV ? -1 : 1, a: S.started && !window.IST_FDL?.() ? 1 : 0, g: S.started ? (window.STW_GEGEN?.() || []) : [] } });
+    v: S.started && !S.paused ? +(S.v * S.ts).toFixed(1) : 0, d: REV ? -1 : 1, a: S.started && !window.IST_FDL?.() ? 1 : 0, g: S.started ? (window.STW_GEGEN?.() || []) : [], vs: S.started && ST[S.ns] ? Math.max(0, Math.round((S.t - ST[S.ns].arr * 60) / 60)) || 0 : 0 } });
 }
 
 // ---------- Chat und Hupe ----------
@@ -682,3 +683,35 @@ if (room()) connect();
 if (eingerichtet()) { pan.classList.remove("hide"); connectRadar(); radarLoad(); openMap(); cloudStand(); }
 })();
 
+
+// ---------- Funk zwischen Stellwerk und Lokführer, Alarm bei Halt ----------
+const funkBox = document.createElement("div"), funkListe = document.createElement("div"), funkLog = document.createElement("div"), gemeldet = new Set();
+funkBox.style.cssText = "display:none;position:fixed;right:8px;bottom:8px;z-index:99000;width:260px;max-height:45vh;overflow:auto;padding:8px;background:#10151ded;color:#eef;border:1px solid #4b586a;border-radius:8px;font:12px system-ui";
+funkBox.append(funkListe, funkLog); document.body.appendChild(funkBox);
+function funkZeile(text, farbe) { const d = document.createElement("div"); d.textContent = text; d.style.color = farbe || "#eef"; funkLog.prepend(d); while (funkLog.children.length > 8) funkLog.lastChild.remove(); funkBox.style.display = "block"; return d; }
+function funkKnopf(text, fn) { const b = document.createElement("button"); b.textContent = text; b.style.cssText = "margin:2px;font:11px system-ui;cursor:pointer"; b.onclick = fn; return b; }
+function funkSenden(an, t, quittung) { if (rch && radarOn) rch.send({ type: "broadcast", event: "funk", payload: { von: ich, name: myName(), an, t, q: !!quittung } }); }
+function funkIn(m) {
+  if (!m || m.an !== ich || typeof m.t !== "string") return;
+  const d = funkZeile("📻 " + String(m.name).slice(0, 16) + ": " + m.t.slice(0, 80), "#ffd800"); beep(660, .25, .08);
+  if (!m.q) d.appendChild(funkKnopf("Verstanden", e => { funkSenden(m.von, "Verstanden.", true); e.target.remove(); }));
+}
+// Jede Sekunde: Liste der Lokführer im Stellwerk, Alarm wenn einer vor Halt steht
+setInterval(() => {
+  const dienst = !!window.IST_FDL?.(), leute = dienst ? window.STW_SPIELER() : [];
+  // Nur neu aufbauen, wenn sich etwas geändert hat, sonst gehen Klicks auf die Knöpfe verloren
+  const stand = leute.map(p => [p.id, p.vs, p.v < 2, Math.round(p.m / 20), SG.filter(q => q.manual === "halt").length].join()).join("|");
+  if (dienst && stand === funkListe.dataset.stand) return;
+  funkListe.dataset.stand = stand; funkListe.textContent = "";
+  if (!dienst) return;
+  funkBox.style.display = leute.length || funkLog.children.length ? "block" : "none";
+  for (const p of leute) {
+    const i = p.side ? -1 : SG.findIndex(q => (q.kind === "E" || q.kind === "B") && q.manual === "halt" && q.m - p.m > 0 && q.m - p.m < 80);
+    const rot = i >= 0 && p.v < 2, key = p.id + "|" + i, z = document.createElement("div");
+    z.textContent = p.n + (p.vs ? "  +" + p.vs + " min" : "  pünktlich") + (rot ? "  ⛔ wartet vor " + SG[i].kind + (i + 1) : "");
+    z.style.cssText = "margin-top:4px;font-weight:700;color:" + (rot ? "#ff5555" : "#7fe08a");
+    for (const t of ["Abfahrt frei", "Bitte warten", "Gegenzug abwarten"]) z.appendChild(funkKnopf(t, () => { funkSenden(p.id, t); funkZeile("Du an " + p.n + ": " + t); }));
+    funkListe.appendChild(z);
+    if (rot && !gemeldet.has(key)) { gemeldet.add(key); beep(880, .5, .1); msg("⛔ " + p.n + " wartet vor Signal " + SG[i].kind + (i + 1), "#ff5555"); }
+  }
+}, 1000);
