@@ -35,6 +35,16 @@
     return Object.keys(ROUTES).filter(k => (ROUTES[k].st || []).some(x => res.some(r => r.test(norm(x[0])))))
       .sort((a, b) => (a.startsWith("oebb_net_") ? 1 : 0) - (b.startsWith("oebb_net_") ? 1 : 0));
   }
+  function fuelle(sel, station) {
+    const wert = sel.value || ROUTE_ID, eigene = routenFuer(station);
+    sel.textContent = "";
+    for (const [titel, liste] of [["Dein Stellwerk", eigene], ["Andere Strecken", Object.keys(ROUTES).filter(k => !eigene.includes(k))]]) {
+      const g = document.createElement("optgroup"); g.label = titel;
+      for (const k of liste) { const wer = window.STW_ONLINE?.(k) || []; g.appendChild(new Option(ROUTES[k].name + (wer.length ? "  ● " + wer.join(", ") : ""), k)); }
+      sel.appendChild(g);
+    }
+    sel.value = wert;
+  }
   const esc = t => String(t).replace(/[<>&"]/g, "");
   // Strecke wechseln = Seite mit dieser Strecke neu laden und den Dienst danach automatisch fortsetzen
   function streckeLaden(id) {
@@ -107,9 +117,11 @@
     mirror("mpassignments", "#fdlAss");
     if (mein) {
       const ss = $("fdlStrecke"), liste = routenFuer(mein);
-      for (const k of liste) ss.add(new Option(ROUTES[k].name, k));
-      if (!liste.length) ss.add(new Option("Keine Strecke für dieses Stellwerk gefunden", ""));
-      else if (liste.includes(ROUTE_ID)) ss.value = ROUTE_ID;
+      fuelle(ss, mein); ss.onfocus = () => fuelle(ss, mein);
+      if (!liste.includes(ROUTE_ID) && liste.length) ss.value = liste[0];
+      const w = document.createElement("button"); w.id = "fdlWechsel"; w.textContent = "Anderes Stellwerk wählen";
+      w.onclick = () => { gate.querySelector("#fdlSt").textContent = "Gebe frei …"; $("mprelease").click(); };
+      $("fdlBegin").after(w);
       $("fdlBegin").onclick = () => beginnen($("fdlStrecke").value);
     }
     else {
@@ -131,11 +143,11 @@
     window.FDL_SET(true, A.stationName());
     dienstKanal(true);
     gate.remove();
-    if (liste.length > 1) {   // Strecken dieses Stellwerks im Stellwerksfenster umschaltbar
+    {   // Strecken dieses Stellwerks im Stellwerksfenster umschaltbar
       const sel = document.createElement("select"); sel.id = "fdlRoute"; sel.title = "Strecke dieses Stellwerks wählen";
       sel.style.cssText = "max-width:190px;margin:0 6px;background:#232c38;color:#fff;border:1px solid #4b586a;border-radius:6px;padding:4px";
-      for (const k of liste) sel.add(new Option(ROUTES[k].name, k));
-      sel.value = ROUTE_ID; sel.onchange = () => streckeLaden(sel.value);
+      fuelle(sel, A.station()); sel.onfocus = () => fuelle(sel, A.station());
+      sel.onchange = () => streckeLaden(sel.value);
       $("stwClose").before(sel);
     }
     $("go").click();
@@ -149,6 +161,7 @@
     const st = gate.querySelector("#fdlSt");
     if (gate.querySelector("#fdlMail") && auth()?.user()) ansichtStellwerk();
     else if (gate.querySelector("#fdlSel") && auth()?.station()) ansichtStellwerk();
+    else if (gate.querySelector("#fdlWechsel") && !auth()?.station()) ansichtStellwerk();
     else if (gate.querySelector("#fdlAss")) mirror("mpassignments", "#fdlAss");
     if (st && !gate.querySelector("#fdlBegin")) mirror("mpauthstatus", "#fdlSt");
   });

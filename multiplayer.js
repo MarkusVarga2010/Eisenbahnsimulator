@@ -405,6 +405,8 @@ window.STW_SPIELER = () => (!rch && connectRadar(), [...RR.values()]).filter(p =
   const gleich = p.d === (REV ? -1 : 1), um = km => (gleich ? km : KM - km) * 1000;
   return { n: p.n, m: um(p.km + p.v / 3600 * (performance.now() - p.seen) / 1000), v: p.v, side: gleich ? 0 : 1, gegen: p.g.map((km, i) => ({ n: "G " + (5000 + i), m: um(km), side: gleich ? 1 : 0 })) };
 });
+// Wer fährt gerade auf welcher Strecke? (für die Streckenauswahl im Stellwerk)
+window.STW_ONLINE = k => [...RR.values()].filter(p => p.a && p.r === k && performance.now() - p.seen < 10000).map(p => p.n);
 function sendRadar() {
   if (!rch || !radarOn) return;
   rch.send({ type: "broadcast", event: "r", payload: { id: ich, n: myName(), r: ROUTE_ID, rp, km: +clamp(myKm(), 0, KM).toFixed(3),
