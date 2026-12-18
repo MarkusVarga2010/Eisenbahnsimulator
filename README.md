@@ -130,5 +130,6 @@ Grenzen: Es gibt keine Aufteilung einer Strecke in Stellbereiche. KI-Züge werde
 | `stellpult.html` | Eigenständiges Übungsstellpult |
 | `multiplayer.js` | Anmeldung, Radar, Funk |
 | `fahrdienstleiter.js` | Zugang zum Fahrdienstleiter-Dienst |
+| `gluecksrad.js` | Glücksrad bei neu zugewiesener Strecke |
 
 Hinweis: Das Spiel überschreibt an einigen Stellen bewusst Funktionen späterer Dateien. Neue Dateien daher am Ende der Skriptliste einfügen.

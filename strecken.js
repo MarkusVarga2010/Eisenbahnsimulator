@@ -271,14 +271,15 @@ const ROUTE_ID = (() => {
   const keep = !!LS.get("pyhrn-resume"), cur = LS.get("pyhrn-route"), nx = LS.get("pyhrn-route-next");
   LS.del("pyhrn-route-next");
   const want = q.get("strecke"), bl = q.get("bl"), blRoutes = bl ? routesIn(bl) : [], rr = routeForRoom(currentRoom()), ses = SS.get("oebb-route");
-  let id;
+  let id, zufall = false;
   if (keep && ROUTES[cur]) id = cur;
   else if (rr) id = rr;
   else if (ROUTES[want]) id = want;
-  else if (blRoutes.length) id = blRoutes[Math.floor(Math.random() * blRoutes.length)];
-  else if (ROUTES[nx]) id = nx;
+  else if (blRoutes.length) { id = blRoutes[Math.floor(Math.random() * blRoutes.length)]; zufall = true; }
+  else if (ROUTES[nx]) { id = nx; zufall = true; }
   else if (ROUTES[ses]) id = ses;
-  else id = drawFromBag(cur);
+  else { id = drawFromBag(cur); zufall = true; }
+  window.STRECKE_GEWUERFELT = zufall && !keep && ses !== id;
 
   // Fahrtrichtung nur bei neuer Zuweisung würfeln (oder per ?ri=rueck|hin vorgeben)
   if (!keep && ses !== id) {
