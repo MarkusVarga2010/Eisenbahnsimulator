@@ -1218,18 +1218,21 @@ function gleisbild(){
  const a=Math.max(lo,z.m-350),b=Math.min(hi,z.m+350);
  const lin=(m,m0,m1,x0,x1)=>x0+(m1>m0?(m-m0)/(m1-m0):0)*(x1-x0);
  const X=m=>{m=Math.max(lo,Math.min(hi,m));return m<a?lin(m,lo,a,40,330):m<=b?lin(m,a,b,330,870):lin(m,b,hi,870,1160)};
- const Y=390,G=455,AB=325,GELB='#d8c800',GRAU='#c8c8c8';let o='';
+ const Y=390,G=455,AB=325,GELB='#8da2b8',GRAU='#4f6073',LBL='#8fc7ff';let o='';
  const txt=(x,y,t,c='#fff',s=12,an='start')=>`<text x="${x}" y="${y}" fill="${c}" font-size="${s}" font-weight="700" text-anchor="${an}">${esc(t)}</text>`;
- const gl=(d,c,dash='42 4')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="4" stroke-dasharray="${dash}"/>`;
+ const gl=(d,c,dash='42 4')=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="3.5" stroke-dasharray="${dash}"/>`;
  const pfeil=(x,y)=>`<path d="M${x} ${y-5}l8 5-8 5z" fill="#1ea0ff"/>`;
  // Titelschild
  const kurz=z.s.n.replace(/[^A-Za-zÄÖÜäöü]/g,'').slice(0,2);
- o+=`<rect x="450" y="8" width="300" height="34" rx="17" fill="#16212e" stroke="#3b82c4" stroke-width="2"/>`+txt(600,31,z.s.n+' ('+kurz+') '+String(k+1).padStart(2,'0'),'#fff',14,'middle');
+ const jetzt=new Date().toLocaleDateString('de-AT')+'  '+(typeof clk==='function'?clk(S.t):'');
+ o+=`<rect x="0" y="0" width="${W}" height="52" fill="#111c28"/><path d="M0 52H${W}" stroke="#2a3a4d"/>`+txt(24,34,z.s.n,'#fff',22)+txt(24+z.s.n.length*12.5,34,' '+kurz+' · Bf '+String(k+1)+'/'+zs.length,'#7f93a8',14)+txt(W-24,33,jetzt,'#cfe0f0',16,'end');
+ // Bahnsteig zwischen Gleis 1 und 2
+ o+=`<rect x="330" y="${Y+14}" width="540" height="${G-Y-28}" rx="6" fill="#18242f" stroke="#2f4256"/>`+txt(600,(Y+G)/2+5,'Bahnsteig','#6f8499',13,'middle');
  // Neben- und Stumpfgleise (schematisch, nicht bedienbar)
  const n=/hbf|hauptbahnhof/i.test(z.s.n)?6:z.s.pl?5:3;
  for(let i=0;i<n;i++){const y=265-i*38,x=690+i*26;
-  o+=gl(`M${650+i*26} ${Y}L${x} ${y+22}`,GRAU,'14 5')+gl(`M${x+8} ${y}H1060`,i<2?GELB:GRAU)+txt(x-4,y+14,21+i,'#ffe000',11)+txt(960,y-6,String(901+i),'#fff',11)+txt(1068,y+4,'G'+(901+i)+'X','#fff',11)+pfeil(1112,y)}
- [[100,'101'],[145,'102'],[190,'103']].forEach(([y,t],i)=>{o+=gl(`M40 ${y}H${400-i*40}`,i?GRAU:GELB)+gl(`M${400-i*40} ${y}l36 30`,GRAU,'14 5')+txt(90,y-6,t,'#fff',11)+txt(20,y+4,'ABC'[i],'#ffe000')});
+  o+=gl(`M${650+i*26} ${Y}L${x} ${y+22}`,GRAU,'14 5')+gl(`M${x+8} ${y}H1060`,i<2?GELB:GRAU)+txt(x-4,y+14,21+i,LBL,11)+txt(960,y-6,String(901+i),'#fff',11)+txt(1068,y+4,'G'+(901+i)+'X','#fff',11)+pfeil(1112,y)}
+ [[100,'101'],[145,'102'],[190,'103']].forEach(([y,t],i)=>{o+=gl(`M40 ${y}H${400-i*40}`,i?GRAU:GELB)+gl(`M${400-i*40} ${y}l36 30`,GRAU,'14 5')+txt(90,y-6,t,'#fff',11)+txt(20,y+4,'ABC'[i],LBL)});
  [[525,'104'],[570,'105']].forEach(([y,t],i)=>{o+=gl(`M${480+i*60} ${G}L${420+i*60} ${y}H${180+i*120}`,i?GELB:GRAU)+txt(330+i*90,y-6,t,'#fff',11)+pfeil(160+i*120,y)});
  o+=gl(`M520 ${G}L585 ${Y}`,GRAU,'14 5')+gl(`M760 ${Y}L825 ${G}`,GRAU,'14 5');
  // Streckengleise mit Freimeldeabschnitten
@@ -1239,30 +1242,30 @@ function gleisbild(){
   const occ=T.some(t=>!t.side&&t.m>von&&t.m<=bis),set=haupt.some(s=>s.manual==='fahrt'&&s.m===von);
   o+=gl(`M${X(p)+3} ${Y}H${X(q)-3}`,occ?'#ff1c1c':set?'#20e060':GELB,'none')}
  const gOcc=T.some(t=>t.side&&t.m>=lo&&t.m<hi);
- o+=gl(`M40 ${G}H1160`,gOcc?'#ff1c1c':GRAU)+txt(20,Y+4,'D','#ffe000')+txt(20,G+4,'E','#ffe000')+txt(60,Y+20,'Gleis 1','#ffe000',13)+txt(60,G+20,'Gleis 2','#ffe000',13);
+ o+=gl(`M40 ${G}H1160`,gOcc?'#ff1c1c':GRAU)+txt(20,Y+4,'D',LBL)+txt(20,G+4,'E',LBL)+txt(60,Y+20,'Gleis 1',LBL,13)+txt(60,G+20,'Gleis 2',LBL,13);
  // Weichen
  XSD.forEach((d,i)=>{const m=(d[0]+d[1])*500;if(m<lo||m>=hi)return;const x1=X(d[0]*1000),x2=Math.max(X(d[1]*1000),x1+90),on=sel?.t==='w'&&sel.i===i,
-   c=stoer.has(i)?(Date.now()%800<400?'#ffe000':'#775500'):stwSwitchOccupied(i)?'#ff1c1c':STW_SWITCH_ROUTE[i]?'#20e060':GRAU;
-  o+=`<g data-el="w:${i}">${gl(`M${x1} ${Y}L${x1+40} ${AB}H${x2-40}L${x2} ${Y}`,c)}<rect x="${x1+30}" y="${AB-14}" width="${Math.max(20,x2-x1-60)}" height="28" fill="transparent" stroke="${on?'#fff':'none'}"/>${txt(x1+2,Y+18,'W'+(i+1),'#ffe000')}${txt((x1+x2)/2,AB-8,STW_SWITCH_ROUTE[i]?'Einfahrt Gleis 2':'Einfahrt Gleis 1','#aaa',10,'middle')}</g>`});
+   c=stoer.has(i)?(Date.now()%800<400?LBL:'#775500'):stwSwitchOccupied(i)?'#ff1c1c':STW_SWITCH_ROUTE[i]?'#20e060':GRAU;
+  o+=`<g data-el="w:${i}">${gl(`M${x1} ${Y}L${x1+40} ${AB}H${x2-40}L${x2} ${Y}`,c)}<rect x="${x1+30}" y="${AB-14}" width="${Math.max(20,x2-x1-60)}" height="28" fill="transparent" stroke="${on?'#fff':'none'}"/>${txt(x1+2,Y+18,'W'+(i+1),LBL)}${txt((x1+x2)/2,AB-8,STW_SWITCH_ROUTE[i]?'Einfahrt Gleis 2':'Einfahrt Gleis 1','#aaa',10,'middle')}</g>`});
  // Signale: Lampen mit Mast und rotem bzw. grünem Schild
  let letzt=-99,hoch=0;
  SG.map((q,i)=>[q,i]).filter(([q])=>q.kind!=='V'&&q.m>=lo&&q.m<hi).sort((p,q)=>p[0].m-q[0].m).forEach(([q,i])=>{
   const x=X(q.m),c=isRed(q)?'#ff1c1c':'#20e060',on=sel?.t==='s'&&sel.i===i,ar=stwArm===i;hoch=x-letzt<75?1-hoch:0;letzt=x;const y=Y-22-hoch*22,
   wartet=[...zlWait].some(s=>s.endsWith('|'+i))&&Date.now()%1000<500;
-  o+=`<g data-el="s:${i}"><rect x="${x-34}" y="${y-13}" width="68" height="24" fill="transparent" stroke="${on?'#fff':ar||wartet?'#ffe000':'none'}"/><circle cx="${x-24}" cy="${y}" r="7" fill="${c}"/><circle cx="${x-10}" cy="${y}" r="7" fill="${c}"/><path d="M${x-3} ${y}H${x+6}M${x+6} ${y-8}v16M${x} ${y+9}V${Y-3}" stroke="${c}" stroke-width="2"/>${txt(x+9,y+4,q.kind+(i+1),c,11)}</g>`});
+  o+=`<g data-el="s:${i}"><rect x="${x-34}" y="${y-13}" width="68" height="24" fill="transparent" stroke="${on?'#fff':ar||wartet?LBL:'none'}"/><circle cx="${x-24}" cy="${y}" r="7" fill="${c}"/><circle cx="${x-10}" cy="${y}" r="7" fill="${c}"/><path d="M${x-3} ${y}H${x+6}M${x+6} ${y-8}v16M${x} ${y+9}V${Y-3}" stroke="${c}" stroke-width="2"/>${txt(x+9,y+4,q.kind+(i+1),c,11)}</g>`});
  // Zugnummern im Gleis
  T.filter(t=>t.m>=lo&&t.m<hi).forEach(t=>{const x=X(t.m),y=t.side?G:Y,s=String(t.n),w=s.length*8+12;
-  o+=`<g pointer-events="none"><rect x="${x-w/2}" y="${y-10}" width="${w}" height="20" rx="4" fill="#0a0f16" stroke="${t.c||'#20e060'}" stroke-width="2"/><text x="${x}" y="${y+4}" fill="${t.c||'#20ff60'}" font-size="12" text-anchor="middle">${esc(s)}</text>${t.g?txt(x,y+22,t.g,'#ffe000',11,'middle'):''}</g>`});
+  o+=`<g pointer-events="none"><rect x="${x-w/2}" y="${y-10}" width="${w}" height="20" rx="4" fill="#0a0f16" stroke="${t.c||'#20e060'}" stroke-width="2"/><text x="${x}" y="${y+4}" fill="${t.c||'#20ff60'}" font-size="12" text-anchor="middle">${esc(s)}</text>${t.g?txt(x,y+22,t.g,LBL,11,'middle'):''}</g>`});
  // Sprung zum Bahnhof, bei dem ein Lokführer gerade ist
  (window.STW_SPIELER?.()||[]).slice(0,5).forEach((p,j)=>{const nah=zs.reduce((q,v,i)=>Math.abs(v.m-p.m)<Math.abs(zs[q].m-p.m)?i:q,0);o+=`<g data-bf="${nah}" style="cursor:pointer">${txt(14,20+j*16,'◎ '+p.n+'  km '+(p.m/1000).toFixed(1)+'  '+Math.round(p.v)+' km/h','#ffd800',12)}</g>`});
  // Untere Meldeleiste
  o+=`<path d="M0 605H${W}" stroke="#2a3a4d"/>`;[['frei',GELB],['Fahrstraße','#20e060'],['belegt','#ff1c1c'],['Lokführer','#ffd800'],['Gegenzug','#ff8cf0']].forEach(([t,c],i)=>o+=`<rect x="${30+i*120}" y="662" width="14" height="6" fill="${c}"/>`+txt(50+i*120,670,t,'#9fb0c3',11));
- const knopf=(x,t,d)=>`<g data-bf="${d}" style="cursor:pointer"><rect x="${x}" y="618" width="190" height="26" fill="#000" stroke="#fff"/>${txt(x+95,636,t,'#fff',11,'middle')}</g>`;
+ const knopf=(x,t,d)=>`<g data-bf="${d}" style="cursor:pointer"><rect x="${x}" y="618" width="190" height="26" rx="13" fill="#16212e" stroke="#3b82c4"/>${txt(x+95,636,t,'#cfe0f0',12,'middle')}</g>`;
  if(k)o+=knopf(20,'◀ '+zs[k-1].s.n.slice(0,22),k-1);
  if(k<zs.length-1)o+=knopf(990,zs[k+1].s.n.slice(0,22)+' ▶',k+1);
- [['ZL',zl,'#20e060'],['HALT',haupt.some(s=>s.manual==='halt'),'#ff1c1c'],['STÖR',stoer.size,'#ffe000'],['BEL',T.some(t=>t.m>=lo&&t.m<hi),'#ff1c1c'],['FS',haupt.some(s=>s.manual==='fahrt'),'#20e060']].forEach(([t,an,c],i)=>o+=txt(420+i*80,636,t,an?c:'#555',13,'middle'));
- o+=txt(20,690,'ESTW '+RT.name,'#ddd',18)+txt(1180,690,new Date().toLocaleDateString('de-AT')+'   '+(typeof clk==='function'?clk(S.t):''),'#aaa',12,'end');
- return `<svg viewBox="0 0 ${W} 710" style="display:block;width:${Math.round(100*stwZoom)}%;height:${Math.round(100*stwZoom)}%;min-width:${Math.round(600*stwZoom)}px;background:#0a0f16;font-family:'Segoe UI',Arial,sans-serif">${o}</svg>`}
+ [['ZL',zl,'#20e060'],['HALT',haupt.some(s=>s.manual==='halt'),'#ff1c1c'],['STÖR',stoer.size,LBL],['BEL',T.some(t=>t.m>=lo&&t.m<hi),'#ff1c1c'],['FS',haupt.some(s=>s.manual==='fahrt'),'#20e060']].forEach(([t,an,c],i)=>o+=txt(420+i*80,636,t,an?c:'#555',13,'middle'));
+ o+=txt(30,696,'ESTW '+RT.name,'#8fa3b8',14);
+ return `<svg viewBox="0 0 ${W} 710" style="display:block;width:${Math.round(100*stwZoom)}%;height:${Math.round(100*stwZoom)}%;min-width:${Math.round(600*stwZoom)}px;background:#0d141c;font-family:'Segoe UI',Arial,sans-serif">${o}</svg>`}
 function strasseZiel(j){const a=SG[stwArm],b=SG[j];stwArm=null;if(!a||!b||b.m<=a.m)return stwLog('Fahrstraße abgebrochen: Ziel muss hinter dem Start liegen.');
  const ids=SG.map((q,i)=>[q,i]).filter(([q])=>(q.kind==='E'||q.kind==='B')&&q.m>=a.m&&q.m<b.m);
  if(!ids.length)return stwLog('Keine Hauptsignale zwischen Start und Ziel.');
