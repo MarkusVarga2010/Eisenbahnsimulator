@@ -1,7 +1,7 @@
 <!doctype html><html lang="de"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Stellpult</title>
-<style>body{margin:0;background:#000;color:#ddd;font:13px Arial,sans-serif}svg{display:block;width:100%;min-width:900px;font-weight:700}
-.bar{display:flex;gap:8px;padding:6px 10px;align-items:center}button{font:700 12px Arial;padding:7px 12px;cursor:pointer}button.on{background:#ffe000}
-#log{height:80px;overflow:auto;padding:4px 10px;color:#ffe000;font:12px monospace}[data-k]{cursor:pointer}</style>
+<style>body{margin:0;background:#0d141c;color:#cfe0f0;font:13px 'Segoe UI',Arial,sans-serif}svg{display:block;width:100%;min-width:900px;font-weight:700}
+.bar{display:flex;gap:8px;padding:6px 10px;align-items:center}button{font:600 12px 'Segoe UI',Arial;padding:7px 13px;cursor:pointer;background:#1a2735;color:#cfe0f0;border:1px solid #33475c;border-radius:8px}button.on{background:#2b6cb0;color:#fff;border-color:#4d9be6}
+#log{height:80px;overflow:auto;padding:4px 10px;color:#9fd0ff;font:12px monospace}[data-k]{cursor:pointer}</style>
 <div style="overflow:auto"><svg id="s" viewBox="0 0 1200 500"></svg></div>
 <div class="bar"><button id="auto">Zuglenkung: Aus</button><button id="fha">Fahrstraße auflösen</button><span id="hint"></span></div><div id="log"></div>
 <script>
@@ -53,15 +53,15 @@ function step(dt){now+=dt;if(now>nextSpawn){spawn();nextSpawn=now+9}
 const line=(p,c,d='42 4',w=4)=>`<path d="M${p.join('L')}" fill="none" stroke="${c}" stroke-width="${w}" stroke-dasharray="${d}"/>`;
 const txt=(x,y,t,c='#fff',s=12)=>`<text x="${x}" y="${y}" fill="${c}" font-size="${s}" text-anchor="middle">${t}</text>`;
 function sig(x,y,green,k,label){const c=green?'#20e060':'#ff1c1c',sel=start&&start.k===k;
- return `<g data-k="${k}"><rect x="${x-26}" y="${y-30}" width="52" height="24" fill="transparent" stroke="${sel?'#ffe000':'none'}" stroke-width="2"/><circle cx="${x-14}" cy="${y-18}" r="7" fill="${c}"/><circle cx="${x}" cy="${y-18}" r="7" fill="${c}"/>${line([[x+7,y-18],[x+16,y-18]],c,'none',2)}${line([[x+16,y-26],[x+16,y-10]],c,'none',2)}${txt(x-7,y-33,label,c,10)}</g>`}
-function draw(){let o=`<rect x="500" y="8" width="200" height="30" fill="none" stroke="#fff" stroke-width="2"/>`+txt(600,28,'Linksheim (Li) 01','#fff',14);
- for(const s of['L','R']){o+=line([[LX(s,0),Y(0)],[LX(s,4),Y(4)]],'#bbb','14 5');
-  for(const l of LINES){const occ=onLine(s+l);o+=line([[END[s],Y(l)],[LX(s,l),Y(l)]],occ?'#ff1c1c':'#d8c800')+txt(s==='L'?14:1186,Y(l)+5,NAME[s+l],'#ffe000',14)
+ return `<g data-k="${k}"><rect x="${x-26}" y="${y-30}" width="52" height="24" fill="transparent" stroke="${sel?'#8fc7ff':'none'}" stroke-width="2"/><circle cx="${x-14}" cy="${y-18}" r="7" fill="${c}"/><circle cx="${x}" cy="${y-18}" r="7" fill="${c}"/>${line([[x+7,y-18],[x+16,y-18]],c,'none',2)}${line([[x+16,y-26],[x+16,y-10]],c,'none',2)}${txt(x-7,y-33,label,c,10)}</g>`}
+function draw(){let o=`<rect x="0" y="0" width="1200" height="46" fill="#111c28"/>`+txt(24,30,'Übungsbahnhof · Stellpult','#fff',18).replace('text-anchor="middle"','text-anchor="start"');
+ for(const s of['L','R']){o+=line([[LX(s,0),Y(0)],[LX(s,4),Y(4)]],'#4f6073','14 5');
+  for(const l of LINES){const occ=onLine(s+l);o+=line([[END[s],Y(l)],[LX(s,l),Y(l)]],occ?'#ff1c1c':'#8da2b8')+txt(s==='L'?14:1186,Y(l)+5,NAME[s+l],'#8fc7ff',14)
    +`<g data-k="line:${s}:${l}"><rect x="${s==='L'?28:1112}" y="${Y(l)-12}" width="60" height="24" fill="transparent" stroke="#1ea0ff"/></g>`
    +sig(SX[s],Y(l),routes.some(r=>r.go&&r.kind==='ein'&&r.s===s&&r.l===l),'entry:'+s+':'+l,NAME[s+l])}}
- for(let i=0;i<5;i++){o+=line([[LX('L',i),Y(i)],[LX('R',i),Y(i)]],onTrack(i)?'#ff1c1c':'#d8c800')
-   +`<g data-k="track::${i}"><rect x="560" y="${Y(i)-14}" width="80" height="28" fill="transparent"/>${txt(600,Y(i)+22,'Gleis '+(i+1),'#ffe000')}</g>`;
-  for(const s of['L','R']){const x=s==='L'?480:720;o+=sig(x,Y(i),routes.some(r=>r.go&&r.kind==='aus'&&r.s===s&&r.t===i),'track:'+s+':'+i,(s==='L'?'N':'P')+(i+1))+txt(LX(s,i)+(s==='L'?-14:14),Y(i)+18,(s==='L'?1:11)+i,'#ffe000',11)}}
+ for(let i=0;i<5;i++){o+=line([[LX('L',i),Y(i)],[LX('R',i),Y(i)]],onTrack(i)?'#ff1c1c':'#8da2b8')
+   +`<g data-k="track::${i}"><rect x="560" y="${Y(i)-14}" width="80" height="28" fill="transparent"/>${txt(600,Y(i)+22,'Gleis '+(i+1),'#8fc7ff')}</g>`;
+  for(const s of['L','R']){const x=s==='L'?480:720;o+=sig(x,Y(i),routes.some(r=>r.go&&r.kind==='aus'&&r.s===s&&r.t===i),'track:'+s+':'+i,(s==='L'?'N':'P')+(i+1))+txt(LX(s,i)+(s==='L'?-14:14),Y(i)+18,(s==='L'?1:11)+i,'#8fc7ff',11)}}
  for(const r of routes){const p=path(r),blink=now<r.ready&&(now*4|0)%2;if(!blink)o+=line(p,r.go?'#ff1c1c':'#fff','42 4',5)}
  for(const z of trains){const r=routes.find(r=>r.z===z&&r.go);let x,y;
   if(r)[x,y]=at(path(r),r.d);else if(z.state==='wartet'){x=z.from==='L'?95:1105;y=Y(+z.line[1])}else{x=600;y=Y(z.track)}

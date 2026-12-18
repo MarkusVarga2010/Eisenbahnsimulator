@@ -1151,7 +1151,15 @@ const css=document.createElement('style');css.textContent=`#stwToggle{position:f
 #stwPanel button{background:#c6c9cc;color:#000;border:2px outset #eee;padding:6px 12px;font:700 12px Arial;cursor:pointer}#stwPanel button:disabled{color:#777;cursor:default}#stwPanel button.on,#stwPanel button:active{border-style:inset;background:#fff}
 #stwBody{flex:1;overflow:auto;padding:6px}#stwBody svg{display:block}#stwBody [data-el]{cursor:pointer}
 #stwBody table{width:100%;border-collapse:collapse;font:13px monospace}#stwBody td,#stwBody th{border-bottom:1px solid #333;padding:4px 8px;text-align:left}
-#stwLog{height:74px;overflow:auto;background:#0b0b0b;border-top:2px solid #555;padding:4px 8px;font:12px monospace;color:#ffd800}`;document.head.appendChild(css);
+#stwLog{height:74px;overflow:auto;background:#0b0b0b;border-top:2px solid #555;padding:4px 8px;font:12px monospace;color:#ffd800}
+#stwPanel{background:#0d141c;color:#cfe0f0;font:13px 'Segoe UI',system-ui,sans-serif}
+#stwPanel button{background:#1a2735;color:#cfe0f0;border:1px solid #33475c;border-radius:8px;padding:7px 13px;font:600 12px 'Segoe UI',system-ui,sans-serif;transition:background .15s}
+#stwPanel button:hover:not(:disabled){background:#243649;border-color:#4d9be6}#stwPanel button:disabled{opacity:.35}
+#stwPanel button.on,#stwPanel button:active{background:#2b6cb0;border:1px solid #4d9be6;color:#fff}
+#stwPanel .sbar{background:#111c28;border:0;border-bottom:1px solid #2a3a4d;padding:8px 12px;gap:8px}#stwPanel .sbar:last-child{border-bottom:0;border-top:1px solid #2a3a4d}
+#stwPanel .sbar b.z{background:#0d141c;border:1px solid #2a3a4d;border-radius:8px;color:#cfe0f0;font:600 16px 'Segoe UI',monospace}
+#stwLog{background:#0a1118;border-top:0;color:#9fd0ff;height:84px}#stwBody td,#stwBody th{border-bottom:1px solid #1d2b3a}#stwBody{padding:0}
+`;document.head.appendChild(css);
 const stwBtn=document.createElement('button');stwBtn.id='stwToggle';stwBtn.textContent='Stellwerk';stwBtn.style.display='none';document.body.appendChild(stwBtn);
 const stw=document.createElement('div');stw.id='stwPanel';stw.innerHTML=`<div class="sbar"><strong id="stwRoute"></strong><button data-tab="karte">Karte</button><button data-tab="bild" class="on">Gleisbild</button><button data-tab="fahrplan">Bildfahrplan</button><button data-tab="alle">Alle Züge</button><button id="stwZp">+</button><button id="stwZm">−</button><b class="z" id="stwClock"></b><button id="stwClose">Zum Führerstand</button></div><div id="stwBody"></div><div id="stwLog"></div><div class="sbar"><span id="stwSel">Signal oder Weiche im Gleisbild antippen</span><button data-cmd="fahrt">Fahrstraße stellen</button><button data-cmd="halt">Signal Halt</button><button data-cmd="auto">Automatik</button><button data-cmd="strasse">Fahrstraße Start→Ziel</button><button data-cmd="weiche">Weiche umstellen</button><button data-cmd="stoer">Störung beheben</button></div>`;document.body.appendChild(stw);
 const stw$=id=>stw.querySelector('#'+id);let stwTimer=null,stwTab='bild',sel=null;
@@ -1296,7 +1304,7 @@ function alleZuege(){
 window.STW_TRAINS=trainsHere;window.IST_FDL=()=>fdl;
 const pult=document.createElement('iframe'),pultBtn=document.createElement('button');pult.style.cssText='display:none;flex:1;border:0;background:#000';
 pultBtn.textContent='Stellpult';stw$('stwBody').before(pult);stw$('stwClock').before(pultBtn);
-pultBtn.onclick=()=>{const an=pult.style.display==='none';if(an&&!pult.getAttribute('src'))pult.src='stellpult.html';if(an)window.STW_KARTE?.(false);pult.style.display=an?'block':'none';for(const id of['stwBody','stwLog'])stw$(id).style.display=an?'none':'';pultBtn.textContent=an?'Zurück zur Strecke':'Stellpult';if(!an)stwSetTab(stwTab)};
+pultBtn.onclick=()=>{const an=pult.style.display==='none';if(an&&!pult.getAttribute('src'))pult.src='stellpult.html';if(an)window.STW_KARTE?.(false);pult.style.display=an?'block':'none';for(const e of[stw$('stwBody'),stw$('stwLog'),stw$('stwSel').parentElement])e.style.display=an?'none':'';pultBtn.textContent=an?'Zurück zur Strecke':'Stellpult';if(!an)stwSetTab(stwTab)};
 function stwDraw(){if(!stw.classList.contains('on'))return;
  stw$('stwRoute').textContent=fdl?'Fahrdienstleiter · Stellwerk '+(window.FDL_STATION_NAME||'')+' · '+RT.name:'ESTW '+RT.name+(canOp()?'':' (nur Ansicht)');zlBtn.disabled=nh.disabled=!canOp();stw$('stwClock').textContent=typeof clk==='function'?clk(S.t):'';
  const b=stw$('stwBody'),top=b.scrollTop,left=b.scrollLeft;if(stwTab==='karte')return;const h=stwTab==='bild'?gleisbild():stwTab==='fahrplan'?bildfahrplan():alleZuege();if(h!==stwLast){stwLast=h;b.innerHTML=h;b.scrollTop=top;b.scrollLeft=left}

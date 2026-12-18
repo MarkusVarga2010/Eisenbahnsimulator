@@ -107,3 +107,13 @@ Beim Start erscheint zuerst die Auswahl **Als Fahrdienstleiter anmelden** oder *
 **Strecken des Stellwerks:** Jedes Stellwerk steuert die Strecken, die durch seinen Bereich führen (Zuordnung über die Bahnhofsnamen, siehe `GEBIET` in `fahrdienstleiter.js`). Nach der Übernahme wählt der Fahrdienstleiter eine dieser Strecken, die Seite lädt sie und setzt den Dienst automatisch fort. Im Stellwerksfenster wechselt er mit dem Auswahlfeld neben „Dienst beenden“ zwischen den Strecken seines Stellwerks. Es läuft immer eine Strecke gleichzeitig.
 
 Grenzen: Es gibt keine Aufteilung einer Strecke in Stellbereiche. KI-Züge werden nicht zwischen Browser-Sitzungen synchronisiert. Der Modus wurde bisher nur per Syntaxprüfung und einem Test des Anmeldeablaufs geprüft, nicht im Browser mit 3D.
+
+## Stellwerk, Stellpult und Funk (Erweiterung)
+
+- **Gleisbild** im Stil eines modernen ESTW: Kopfleiste mit Bahnhof und Uhrzeit, Gleis 1 und 2 mit Bahnsteig, Farblegende. Lokführer (gelb) und Gegenzüge (rosa) erscheinen live; ein Klick auf einen Lokführer oben links springt zu seinem Bahnhof.
+- **Stellpult** (Knopf im Stellwerk): eigenständiger Übungsbahnhof mit Start-Ziel-Bedienung, Fahrstraßen und Zuglenkung. Nicht mit der 3D-Welt gekoppelt.
+- **Zugriff:** Nur der Fahrdienstleiter im Dienst erreicht das Stellwerk. `supabase-fdl-freischaltung.sql` begrenzt die Übernahme eines Stellwerks serverseitig auf freigeschaltete Konten.
+- **Strecken:** Der Fahrdienstleiter kann jede Strecke wählen; die Liste zeigt, wo gerade Lokführer fahren.
+- **Funk:** Kurzmeldungen vom Stellwerk an Lokführer mit Quittung, Alarm bei Halt vor Signal, Verspätungsanzeige.
+- **Zweite Gleise:** Jeder Bahnhof mit Bahnsteig (außer Endbahnhöfen und Doppelspur) bekommt automatisch eine Kreuzungsstelle.
+- **Standanzeige:** KI-Züge zeigen, warum sie stehen (Signal, Aufenthalt, Vordermann).
