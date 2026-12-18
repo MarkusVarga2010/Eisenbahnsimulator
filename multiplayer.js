@@ -681,8 +681,6 @@ requestAnimationFrame(tick);
 } catch (e) { authStatus("Supabase-Anmeldung nicht verfügbar: " + authError(e)); } })();
 if (room()) connect();
 if (eingerichtet()) { pan.classList.remove("hide"); connectRadar(); radarLoad(); openMap(); cloudStand(); }
-})();
-
 
 // ---------- Funk zwischen Stellwerk und Lokführer, Alarm bei Halt ----------
 const funkBox = document.createElement("div"), funkListe = document.createElement("div"), funkLog = document.createElement("div"), gemeldet = new Set();
@@ -715,3 +713,4 @@ setInterval(() => {
     if (rot && !gemeldet.has(key)) { gemeldet.add(key); beep(880, .5, .1); msg("⛔ " + p.n + " wartet vor Signal " + SG[i].kind + (i + 1), "#ff5555"); }
   }
 }, 1000);
+})();
