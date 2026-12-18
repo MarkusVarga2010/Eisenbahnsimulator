@@ -63,6 +63,7 @@ function prof() {
   g.font = "600 14px 'Barlow Condensed',sans-serif"; g.textAlign = "center";
   for (const s of ST) { if (!s.halt) continue; const x = X(s.km), y = Y(altAt(s.km)); g.fillStyle = "#e9eef3"; g.beginPath(); g.arc(x, y, 3, 0, 7); g.fill();
     if (/^(Linz Hbf|Kirchdorf|Hinterstoder|Spital|Selzthal)/.test(s.n)) { const lx = clamp(x, 40, W - 40); g.fillText(s.n.replace(" a.d. Krems", ""), lx, y - 12); g.fillStyle = "#8fa3b8"; g.fillText(Math.round(altAt(s.km)) + " m", lx, H - 6); } }
+  if (ROUTE_ID !== "pyhrn" || !TU.length) return;
   const bt = TU.reduce((a, q) => q[1] - q[0] > a[1] - a[0] ? q : a); g.fillStyle = "#8fa3b8"; g.fillText("Bosrucktunnel 4,8 km", X((bt[0] + bt[1]) / 2), 24);
 }
 (document.fonts ? document.fonts.ready : Promise.resolve()).then(prof); addEventListener("resize", prof);

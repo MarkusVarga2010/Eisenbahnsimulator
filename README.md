@@ -117,3 +117,18 @@ Grenzen: Es gibt keine Aufteilung einer Strecke in Stellbereiche. KI-Züge werde
 - **Funk:** Kurzmeldungen vom Stellwerk an Lokführer mit Quittung, Alarm bei Halt vor Signal, Verspätungsanzeige.
 - **Zweite Gleise:** Jeder Bahnhof mit Bahnsteig (außer Endbahnhöfen und Doppelspur) bekommt automatisch eine Kreuzungsstelle.
 - **Standanzeige:** KI-Züge zeigen, warum sie stehen (Signal, Aufenthalt, Vordermann).
+
+## Dateiaufbau
+
+| Datei | Inhalt |
+|---|---|
+| `index.html` | Seitengerüst, Styles, Reihenfolge der Skripte (die Reihenfolge ist wichtig) |
+| `spiel-kern.js` | Welt, Fahrphysik, HUD, Fahrplan |
+| `streckenzuweisung.js` | Menütexte und Abschnittsliste der Strecken |
+| `grafik-ausbau.js` | Gleise, Oberleitung, Landschaft, Fahrzeuge, Licht, Kameras |
+| `stellwerk.js` | KI-Züge, Gleisbild, Zuglenkung, Bildfahrplan, Fahrdienstleiter-Modus |
+| `stellpult.html` | Eigenständiges Übungsstellpult |
+| `multiplayer.js` | Anmeldung, Radar, Funk |
+| `fahrdienstleiter.js` | Zugang zum Fahrdienstleiter-Dienst |
+
+Hinweis: Das Spiel überschreibt an einigen Stellen bewusst Funktionen späterer Dateien. Neue Dateien daher am Ende der Skriptliste einfügen.
