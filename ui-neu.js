@@ -9,7 +9,7 @@
   const svgUrl = s => 'url("data:image/svg+xml,' + encodeURIComponent(s) + '")';
 
   // ---------- Stylesheet als Allerletztes einhängen, damit es gegen ältere Skript-Stile gewinnt ----------
-  const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "ui-neu.css";
+  const css = document.createElement("link"); css.rel = "stylesheet"; css.href = "ui-neu.css?v=5";
   const css2 = document.createElement("style");
   css2.textContent = "html body #ov{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}";
   document.head.append(css, css2);
@@ -96,7 +96,12 @@
     const sel = id => setup.querySelector("select#" + id);
     const src = mk("div", "n-src"); src.hidden = true;
     const used = new Set(), renders = [], root = mk("div", "n-cfg");
-    const labelOf = id => { const l = setup.querySelector('label[for="' + id + '"]'); return l ? l.textContent.trim() : id; };
+    const labels = {};
+    setup.querySelectorAll("select").forEach(e => {
+      const l = setup.querySelector('label[for="' + e.id + '"]') || (e.previousElementSibling && e.previousElementSibling.tagName === "LABEL" ? e.previousElementSibling : null);
+      if (l) labels[e.id] = l.textContent.trim();
+    });
+    const labelOf = id => labels[id] || (id === "ki" ? "KI-Züge" : id);
 
     function row(id, kind, plus) {
       const s = sel(id); if (!s) return null; used.add(id);
@@ -244,7 +249,20 @@
 
     // ----- Startleiste unten -----
     const dock = mk("div", "n-dock");
-    if (act) { act.prepend(info); dock.append(act); }
+    if (act) {
+      act.prepend(info); dock.append(act);
+      const menu = mk("div", "n-resume"), rb = mk("button", "n-rbtn"), rl = mk("div", "n-rlist");
+      rb.type = "button"; menu.hidden = true; menu.append(rb, rl);
+      act.insertBefore(menu, act.querySelector("#go"));
+      const sweep = () => {
+        [...act.querySelectorAll(":scope > button")].filter(b => b.id !== "go" && /fortsetzen|^▶|☁/i.test(b.textContent)).forEach(b => rl.append(b));
+        const n = rl.children.length; menu.hidden = !n; rb.textContent = "Fahrt fortsetzen (" + n + ") ▾";
+      };
+      sweep(); new MutationObserver(sweep).observe(act, { childList: true });
+      rb.onclick = e => { e.stopPropagation(); menu.classList.toggle("open"); };
+      document.addEventListener("click", e => { if (!menu.contains(e.target)) menu.classList.remove("open"); });
+      document.addEventListener("keydown", e => { if (e.key === "Escape") menu.classList.remove("open"); });
+    }
 
     wl.replaceChildren(hero, grid);
     if (foot) { foot.className = "n-foot"; wl.append(foot); }

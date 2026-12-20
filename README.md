@@ -191,3 +191,5 @@ Nicht umgesetzt: eine vollständige Entflechtung der übrigen Dateien, die sich 
 - Protokoll lässt sich per Klick vergrößern.
 
 **Startscreen vereinfacht:** Die Karten „Schwierigkeit“ und „Deine Fahrt“ sind entfernt. Der Startscreen ist einspaltig: Kopfbereich, Höhenprofil, fünf Einstellungs-Abschnitte als Ziehharmonika (nur einer offen, die Überschrift zeigt die aktuelle Auswahl) und unten die feste Startleiste. Fahrerprofil, Fahrtenbuch, Tastenbelegung und Mehrspieler stehen zugeklappt unter „Fahrerprofil, Fahrtenbuch & mehr“.
+
+**Korrektur Startscreen:** Die „Fortsetzen“-Knöpfe (eine Zeile je gespeicherter Strecke) stehen jetzt in einem Menü „Fahrt fortsetzen (n)“ in der Startleiste. Einstellungszeilen stehen immer untereinander (Beschriftung oben, Auswahl darunter) und passen sich jeder Fensterbreite an. Die Stylesheet- und Skript-Dateien tragen `?v=5`, damit der Browser keine alte Version aus dem Zwischenspeicher verwendet.

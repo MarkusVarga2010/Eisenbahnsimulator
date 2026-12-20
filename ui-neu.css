@@ -517,3 +517,36 @@ html body #ov .n-hero h1{font-size:clamp(38px,7vw,72px);margin:10px 0 6px}
 #ov .n-sec[open]>summary .tt small{color:var(--n-dim)}
 #ov .n-rest>div{display:grid;gap:18px;padding:0 16px 16px}
 #ov .n-rest .n-card{box-shadow:none}
+
+/* ==========================================================================
+   8) ROBUST GEGEN SCHMALE FENSTER UND ALTE STILE
+   ========================================================================== */
+html body #ov .wl.nw{width:100%;box-sizing:border-box;max-width:860px}
+#ov .n-grid>*,#ov .n-main>*,#ov .n-cfg>*,#ov .n-sec .bd>*{min-width:0;max-width:100%;box-sizing:border-box}
+#ov .n-cfg,#ov .setup{width:100%}
+/* alte Regel „#ov details“ (roter Rand, Innenabstand) für die neuen Karten aufheben */
+html body #ov details.n-card{background:linear-gradient(180deg,var(--n-sf),var(--n-bg2));border:1px solid var(--n-line);border-left:1px solid var(--n-line);padding:0}
+html body #ov details.n-card>summary{font:700 16px var(--n-font)}
+html body #ov .n-sec>summary{font:inherit}
+/* Zeilen immer untereinander: Beschriftung oben, Auswahl darunter */
+html body #ov .n-row{display:block;padding:16px 0}
+#ov .n-row .lab{flex-direction:row;align-items:baseline;flex-wrap:wrap;gap:4px 12px;margin-bottom:10px}
+#ov .n-row .lab span{font-size:12.5px}
+#ov .n-row .ctl{width:100%}
+#ov .n-seg{width:100%}#ov .n-seg button{flex:1 1 auto}
+#ov .n-opts{grid-template-columns:repeat(auto-fill,minmax(min(100%,220px),1fr))}
+#ov .n-chips2 button{flex:1 1 86px}
+#ov .n-row .ctl select{max-width:none;width:100%}
+
+/* Startleiste: kompakt, bricht nie aus dem Bild */
+#ov .n-dock{box-sizing:border-box;width:100%}
+#ov .n-dock>.act{box-sizing:border-box;width:min(860px,100%);flex-wrap:wrap}
+#ov .n-dock .act>button,#ov .n-dock .n-resume{flex:0 0 auto}
+html body #ov .n-dock #go{padding:14px 26px;font-size:20px}
+#ov .n-resume{position:relative}
+html body #ov .n-dock .n-rbtn{background:rgba(255,255,255,.05);border:1px solid var(--n-line2);color:var(--n-tx);border-radius:12px;padding:14px 18px;font:600 15px var(--n-font);cursor:pointer}
+#ov .n-rlist{display:none;position:absolute;left:0;bottom:calc(100% + 12px);z-index:6;width:min(440px,calc(100vw - 32px));max-height:50vh;overflow:auto;gap:6px;padding:10px;border-radius:14px;background:rgba(10,17,25,.98);border:1px solid var(--n-line2);box-shadow:0 18px 50px rgba(0,0,0,.65)}
+#ov .n-resume.open .n-rlist{display:grid}
+html body #ov .n-dock .n-rlist button{display:block;width:100%;text-align:left;padding:11px 14px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid var(--n-line);color:var(--n-tx);font:500 14px var(--n-font);cursor:pointer;white-space:normal}
+html body #ov .n-dock .n-rlist button:hover{background:rgba(255,255,255,.1)}
+@media (max-width:640px){#ov .n-dock .n-resume{flex:1 1 100%}html body #ov .n-dock .n-rbtn{width:100%}#ov .n-rlist{width:100%}}

@@ -153,7 +153,7 @@
     const act = wl.closest("#ov").querySelector(".n-dock .act"), go = act && act.querySelector("#go");
     if (act && go && typeof ROUTES !== "undefined") {
       const b = mk("button", null, "Strecke wählen …"); b.type = "button"; b.onclick = streckenwahl;
-      const first = act.querySelector("button:not(#go)"); act.insertBefore(b, first || go);
+      const first = act.querySelector(":scope > button:not(#go)"), menu = act.querySelector(":scope > .n-resume"); act.insertBefore(b, first || menu || go);
     }
   }
 
