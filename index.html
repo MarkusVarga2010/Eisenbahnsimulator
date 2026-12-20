@@ -29,7 +29,7 @@ select,#go{background:#232a35;color:#eef;border:1px solid #475163;border-radius:
  #toast{top:30%;max-width:90vw;font-size:13px}}
 @media (max-height:520px) and (orientation:landscape){#ct{left:auto;width:min(52vw,440px)}#gau,#band{bottom:calc(env(safe-area-inset-bottom,0px) + 8px)!important}#band{right:auto!important;left:calc(min(46vw,240px) + 14px)}#ct button{flex-basis:30%}}
 </style>
-<style>#mpdispatch{display:none!important}</style></head><body><canvas id="ws" style="position:fixed;inset:0;pointer-events:none"></canvas>
+<style>#mpdispatch{display:none!important}</style><link rel="stylesheet" href="ui-neu.css"></head><body><canvas id="ws" style="position:fixed;inset:0;pointer-events:none"></canvas>
 <div class="p" id="sp"><span id="lim">60</span><span id="v">0</span> <small>km/h</small><br><small id="gr"></small></div>
 <div class="p" id="ck">06:04:00</div><div class="p" id="nx"></div>
 <div class="p" id="ct"><div id="lt">Fahrhebel 0</div><input type="range" id="sl" min="-100" max="100" value="0" step="5">
@@ -80,4 +80,5 @@ select,#go{background:#232a35;color:#eef;border:1px solid #475163;border-radius:
 <script src="start.js"></script>
 <script src="fahrdienstleiter.js"></script>
 <script src="gluecksrad.js"></script>
+<script src="ui-neu.js"></script>
 </body></html>

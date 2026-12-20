@@ -133,3 +133,14 @@ Grenzen: Es gibt keine Aufteilung einer Strecke in Stellbereiche. KI-Züge werde
 | `gluecksrad.js` | Glücksrad bei neu zugewiesener Strecke |
 
 Hinweis: Das Spiel überschreibt an einigen Stellen bewusst Funktionen späterer Dateien. Neue Dateien daher am Ende der Skriptliste einfügen.
+
+
+## Neues Design (ui-neu.css / ui-neu.js)
+
+Startscreen, Anmeldung und Stellwerk wurden optisch und in der Bedienung neu aufgebaut. Die Spiellogik bleibt unverändert: `ui-neu.js` baut die vorhandenen Elemente nur um (IDs und Ereignisse bleiben erhalten) und wird als letztes Skript geladen.
+
+- **Anmeldung:** Landing-Seite mit Bergkulisse und zwei großen Auswahlkarten (Fahrdienstleiter / Gast).
+- **Startscreen:** Hero mit Strecke, Kennzahlen und Linienband, Höhenprofil, Einstellungen in Reitern (Fahrt, Fahrzeug, Strecke & Wetter, Zugsicherung, Grafik & Ton), Schnellauswahl Einsteiger / Realistisch / Profi, Zusammenfassung der Fahrt und feststehende Startleiste unten.
+- **Stellwerk:** Kopfleiste mit Reitern und Live-Kennzahlen (Züge, stehende Züge, gestellte Fahrstraßen, Weichen), Uhr, farbcodierte Bedienleiste (Fahrt grün, Halt rot, Automatik blau), Nothalt hervorgehoben, Gleisbild mit leuchtenden Signalen und Freimeldeabschnitten, Zugtabelle mit Zustands-Pillen, eingefärbtes Protokoll, dunkle Österreichkarte.
+
+Stand der Prüfung: Syntax und der Umbau des Startscreens bzw. der Stellwerk-Leiste wurden in einem simulierten DOM getestet. Ein Test im echten Browser mit 3D-Szene und Supabase steht aus – bitte nach dem Entpacken ansehen und bei Auffälligkeiten Screenshot oder Konsolenausgabe (F12) schicken.
