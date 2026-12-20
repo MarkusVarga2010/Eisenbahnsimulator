@@ -1,4 +1,6 @@
 // Startscreen: zugewiesene Strecke, Rollenwahl, KI-Züge (baut auf dem Layout aus fuehrerstand.js auf)
+// Simulator-Zugnummer (keine echte ÖBB-Fahrplanangabe), zuvor in startansage.js, das nie ausgeführt wurde
+if(!window.OEBB_SERVICE){const t=RT.km>300?['RJ','EC','IC']:RT.km>120?['REX','RJ','IC']:['REX','R','S'];window.OEBB_SERVICE={type:t[Math.floor(Math.random()*t.length)],number:String(1000+Math.floor(Math.random()*9000))}}
 (()=>{const wl=document.querySelector('#ov .wl');if(!wl)return;const q=s=>wl.querySelector(s),go=document.getElementById('go');
 const css=document.createElement('style');css.textContent=`#ov .wl h1{font-size:clamp(34px,7vw,68px)!important;line-height:1.05}#ov .act{display:flex;flex-wrap:wrap;gap:10px;margin:16px 0}
 #ov .act button{padding:14px 20px;font:700 16px system-ui;color:#fff;background:#232c38;border:1px solid #4b586a;border-radius:6px;cursor:pointer}#ov .act #go{background:#a50d16;border-color:#e0313c}#ov .act button:disabled{opacity:.45}#ov .act small{flex-basis:100%}`;document.head.appendChild(css);

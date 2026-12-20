@@ -275,3 +275,228 @@ html body #stwPanel [data-cmd="stoer"]{color:var(--n-dim)}
   html body #stwPanel button{padding:7px 10px;font-size:12px}
   html body #stwLog{height:60px}
 }
+
+/* ==========================================================================
+   4) ERWEITERUNGEN
+   ========================================================================== */
+/* ---- Stellwerk: Farbpalette (Standard und Farbenblind-Modus) ---- */
+#stwPanel{--st-ok:#30d672;--st-bad:#ff453a;--st-pre:#4da3ff}
+#stwPanel.cb{--st-ok:#3aa0ff;--st-bad:#ffa31a}
+#stwBody .sec.pre path:first-child{stroke:var(--st-pre)!important;stroke-width:9px;filter:drop-shadow(0 0 6px rgba(77,163,255,.8))}
+#stwBody svg path[style*="--st-ok"],#stwBody svg circle[style*="--st-ok"]{filter:drop-shadow(0 0 4px var(--st-ok))}
+#stwBody svg path[style*="--st-bad"],#stwBody svg circle[style*="--st-bad"]{filter:drop-shadow(0 0 4px var(--st-bad))}
+#stwBody svg .nav:hover rect{fill:#1b3248}
+#stwTip{position:fixed;left:50%;bottom:calc(env(safe-area-inset-bottom,0px) + 118px);transform:translateX(-50%);z-index:95;max-width:min(92vw,760px);padding:10px 16px;border-radius:12px;background:rgba(10,17,25,.96);border:1px solid var(--n-blue);color:var(--n-tx);font:600 14px var(--n-font);box-shadow:0 12px 36px rgba(0,0,0,.6);pointer-events:none}
+html body #stwPanel #stwCBbtn.on{background:var(--n-blue);border-color:var(--n-blue);color:#04111f}
+html body #stwPanel #stwHelp{width:36px;padding:0;font-weight:800}
+
+/* ---- Meldungen ---- */
+#n-toasts{position:fixed;z-index:96;top:78px;right:14px;display:grid;gap:8px;width:min(380px,calc(100vw - 28px));pointer-events:none}
+#n-toasts .tw{pointer-events:auto;display:grid;gap:2px;padding:11px 14px;border-radius:12px;background:rgba(12,19,28,.96);border:1px solid var(--n-line2);border-left-width:5px;box-shadow:0 12px 34px rgba(0,0,0,.55);font:500 13.5px/1.4 var(--n-font);color:var(--n-tx);animation:n-in .25s ease-out}
+#n-toasts .tw b{font:700 11px var(--n-font);letter-spacing:.14em;text-transform:uppercase}
+#n-toasts .tw.err{border-left-color:#ff453a}#n-toasts .tw.err b{color:#ff8a82}
+#n-toasts .tw.warn{border-left-color:#ffb62e}#n-toasts .tw.warn b{color:#ffcd6b}
+#n-toasts .tw.ok{border-left-color:#30d672}#n-toasts .tw.ok b{color:#6ff0a3}
+#n-toasts .tw.klick{cursor:pointer}#n-toasts .tw.klick::after{content:"Klicken: zum Zug springen";font-size:11px;color:var(--n-blue)}
+@keyframes n-in{from{opacity:0;transform:translateX(24px)}to{opacity:1;transform:none}}
+
+/* ---- Tastenhilfe ---- */
+.n-help{position:fixed;inset:0;z-index:98;display:grid;place-items:center;padding:16px;background:rgba(4,8,12,.72);backdrop-filter:blur(4px)}
+.n-help.hide{display:none}
+.n-help .box{width:min(560px,100%);max-height:90vh;overflow:auto;padding:24px 26px;border-radius:18px;background:var(--n-sf);border:1px solid var(--n-line2);box-shadow:0 30px 80px #000a;color:var(--n-tx);font:14px/1.5 var(--n-font)}
+.n-help h2{margin:0 0 14px;font:800 24px var(--n-cond)}
+.n-help table{width:100%;border-collapse:collapse}.n-help td{padding:7px 4px;border-bottom:1px solid var(--n-line)}.n-help td:first-child{white-space:nowrap;padding-right:16px}
+.n-help kbd{background:var(--n-sf3);border:1px solid var(--n-line2);border-bottom-width:2px;border-radius:6px;padding:2px 8px;font:700 12px ui-monospace,Consolas,monospace}
+.n-help button{margin-top:16px;padding:10px 18px;border-radius:10px;border:1px solid var(--n-line2);background:rgba(255,255,255,.06);color:var(--n-tx);font:600 14px var(--n-font);cursor:pointer}
+
+/* ---- Fahrerprofil ---- */
+#ov .n-tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+#ov .n-tiles .t{padding:10px 6px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--n-line);text-align:center}
+#ov .n-tiles b{display:block;font:800 22px var(--n-cond);color:#fff}#ov .n-tiles span{font-size:11px;letter-spacing:.06em;text-transform:uppercase;color:var(--n-mute)}
+#ov .n-prog{height:6px;border-radius:3px;background:rgba(255,255,255,.08);margin:12px 0 4px;overflow:hidden}#ov .n-prog i{display:block;height:100%;background:linear-gradient(90deg,var(--n-red),var(--n-red2));border-radius:3px}
+#ov .n-badges{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
+#ov .n-badges span{padding:5px 10px;border-radius:999px;font:600 12px var(--n-font);background:rgba(255,255,255,.04);border:1px dashed var(--n-line2);color:var(--n-mute)}
+#ov .n-badges span.on{background:rgba(255,182,46,.13);border:1px solid rgba(255,182,46,.55);color:#ffd68a}
+#ov .n-trips{list-style:none;margin:0;padding:0}
+#ov .n-trips li{display:grid;grid-template-columns:78px 1fr auto;gap:8px;padding:8px 0;border-top:1px solid var(--n-line);font-size:13.5px;align-items:baseline}
+#ov .n-trips li span{color:var(--n-mute)}#ov .n-trips li b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#ov .n-trips li em{font-style:normal;color:var(--n-dim)}
+#ov .n-empty{margin:8px 0 0;font-size:13.5px;color:var(--n-dim)}
+
+/* ---- Streckenwahl ---- */
+.n-pick{position:fixed;inset:0;z-index:100001;display:grid;place-items:center;padding:clamp(0px,2vw,24px);background:rgba(4,8,12,.8);backdrop-filter:blur(5px);font:15px/1.45 var(--n-font);color:var(--n-tx)}
+.n-pick.hide{display:none}
+.n-pick-box{width:min(1280px,100%);height:min(860px,100%);display:flex;flex-direction:column;border-radius:20px;overflow:hidden;background:var(--n-bg2);border:1px solid var(--n-line2);box-shadow:0 30px 90px #000}
+.n-pick-box>header{display:flex;justify-content:space-between;align-items:center;padding:14px 20px;border-bottom:1px solid var(--n-line);background:var(--n-sf)}
+.n-pick-box h2{margin:0;font:800 26px var(--n-cond)}
+.n-pick-box button{font-family:inherit}
+#rpX{width:38px;height:38px;border-radius:10px;border:1px solid var(--n-line2);background:rgba(255,255,255,.05);color:var(--n-tx);font-size:16px;cursor:pointer}
+.n-pick-body{flex:1;display:grid;grid-template-columns:380px 1fr;min-height:0}
+.n-pick aside{display:flex;flex-direction:column;gap:10px;padding:14px;min-height:0;border-right:1px solid var(--n-line);background:var(--n-bg2)}
+.n-pick aside input[type=search],.n-pick aside select{width:100%;padding:11px 12px;border-radius:10px;border:1px solid var(--n-line2);background:var(--n-sf2);color:var(--n-tx);font:500 14px var(--n-font)}
+.n-pick aside input:focus,.n-pick aside select:focus{outline:none;border-color:var(--n-blue);box-shadow:0 0 0 3px rgba(77,163,255,.25)}
+.n-pick .r2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.n-pick .chk{display:flex;gap:8px;align-items:center;font-size:13.5px;color:var(--n-dim);cursor:pointer}
+.n-pick .cnt{font-size:12px;letter-spacing:.08em;text-transform:uppercase;color:var(--n-mute)}
+.n-pick .lst{flex:1;overflow:auto;display:grid;gap:6px;align-content:start;padding-right:4px}
+.n-pick .it{display:grid;grid-template-columns:1fr auto;gap:0 8px;text-align:left;padding:10px 12px;border-radius:10px;border:1px solid var(--n-line);background:var(--n-sf);color:var(--n-tx);cursor:pointer}
+.n-pick .it b{font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.n-pick .it span{grid-column:1;font-size:12.5px;color:var(--n-mute)}.n-pick .it i{grid-column:2;grid-row:1/3;align-self:center;font-style:normal;color:var(--n-ok)}
+.n-pick .it:hover{background:var(--n-sf2)}.n-pick .it.on{border-color:var(--n-red2);background:rgba(226,0,26,.14)}
+.n-pick .mapbox{position:relative;min-height:240px}#rpMap{position:absolute;inset:0;background:#0a1118}
+.n-pick .mm{position:absolute;inset:auto 16px 16px 16px;z-index:500;color:#ffcd6b;font-size:13px}
+.n-pick .leaflet-tile-pane{filter:invert(.92) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.45)}
+.n-pick .leaflet-control-attribution{background:rgba(8,13,19,.7)!important;color:var(--n-mute)!important}
+.n-pick-box>footer{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 16px;border-top:1px solid var(--n-line);background:var(--n-sf)}
+.n-pick .dir{display:flex;gap:4px;padding:4px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--n-line)}
+.n-pick .dir button{padding:9px 13px;border:0;border-radius:9px;background:transparent;color:var(--n-dim);font:600 13px var(--n-font);cursor:pointer}
+.n-pick .dir button.on{background:var(--n-sf3);color:#fff;box-shadow:inset 0 0 0 1px var(--n-line2)}
+.n-pick .sel{flex:1 1 200px;min-width:0;display:flex;flex-direction:column;font-size:13px;color:var(--n-mute)}.n-pick .sel b{color:#fff;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#rpGo{padding:13px 26px;border:0;border-radius:12px;background:linear-gradient(180deg,#f2112d,#bb0016);color:#fff;font:800 20px var(--n-cond);cursor:pointer;box-shadow:0 8px 22px rgba(226,0,26,.4)}
+#rpGo:disabled{opacity:.4;cursor:default;box-shadow:none}
+@media (max-width:820px){.n-pick-body{grid-template-columns:1fr;grid-template-rows:minmax(0,1fr) 230px}.n-pick aside{border-right:0;border-bottom:1px solid var(--n-line);order:1}.n-pick .mapbox{order:2}.n-pick-box{border-radius:0}}
+
+/* ---- Stellwerk auf dem Handy: Reiter scrollen, Bedienleiste als Block, große Tippflächen ---- */
+@media (max-width:760px){
+  html body #stwPanel>.sbar:first-child{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;gap:6px}
+  #stwPanel>.sbar:first-child::-webkit-scrollbar{display:none}
+  #stwPanel>.sbar:first-child>*{flex:none}
+  #stwRoute{flex:0 0 auto!important;max-width:46vw;font-size:14px}
+  html body #stwPanel [data-tab]{padding:9px 14px}
+  html body #stwPanel>.sbar:last-child{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;padding:10px 10px calc(env(safe-area-inset-bottom,0px) + 10px)}
+  #stwSel{grid-column:1/-1;flex:none}
+  html body #stwPanel>.sbar:last-child button{min-height:46px;padding:8px 6px;font-size:13px}
+  #n-toasts{top:64px;right:8px;left:8px;width:auto}
+  #stwTip{bottom:calc(env(safe-area-inset-bottom,0px) + 190px)}
+}
+@media (max-height:520px) and (orientation:landscape){
+  html body #stwLog{display:none}
+  html body #stwPanel .sbar{padding:6px 10px}
+  html body #stwPanel>.sbar:last-child{display:flex;flex-wrap:nowrap;overflow-x:auto;gap:6px}
+  html body #stwPanel>.sbar:last-child button{min-height:40px;flex:none}
+  #stwSel{flex:0 0 auto;max-width:34vw}
+}
+@media (pointer:coarse){html body #stwPanel button{min-height:40px}}
+#stwBody{touch-action:pan-x pan-y}
+
+/* ==========================================================================
+   5) STARTSCREEN-KONFIGURATOR (Karten statt Listen)
+   ========================================================================== */
+html body #ov .setup{display:block}
+#ov .n-cfg{display:grid;gap:18px}
+#ov .n-sec{padding:0;overflow:hidden}
+#ov .n-sec .hd,#ov .n-sec>summary{display:flex;align-items:center;gap:14px;padding:16px 20px;border-bottom:1px solid var(--n-line);background:linear-gradient(180deg,rgba(255,255,255,.035),transparent);list-style:none;cursor:default}
+#ov .n-sec>summary{cursor:pointer;border-bottom:0}#ov .n-sec[open]>summary{border-bottom:1px solid var(--n-line)}
+#ov .n-sec>summary::-webkit-details-marker{display:none}
+#ov .n-sec>summary::after{content:"+";margin-left:auto;font-size:22px;line-height:1;color:var(--n-mute)}#ov .n-sec[open]>summary::after{content:"–"}
+html body #ov .setup .n-sec>summary{display:flex}
+#ov .n-sec .num{flex:none;width:30px;height:30px;border-radius:50%;display:grid;place-items:center;background:rgba(226,0,26,.16);border:1px solid rgba(255,80,96,.5);color:#ff9aa6;font:800 15px var(--n-font)}
+#ov .n-sec .tt{display:flex;flex-direction:column;min-width:0}
+#ov .n-sec .tt b{font:700 18px var(--n-font);color:#fff}#ov .n-sec .tt small{font:400 13px var(--n-font);color:var(--n-mute)}
+#ov .n-sec .bd{display:grid;gap:0;padding:6px 20px 8px}
+#ov .n-row{display:grid;grid-template-columns:200px minmax(0,1fr);gap:8px 22px;align-items:center;padding:14px 0;border-bottom:1px solid var(--n-line)}
+#ov .n-row:last-child{border-bottom:0}
+#ov .n-row[hidden]{display:none}
+#ov .n-row .lab{display:flex;flex-direction:column;gap:2px;min-width:0}
+#ov .n-row .lab b{font:700 15px var(--n-font);color:var(--n-tx)}#ov .n-row .lab span{font:400 12.5px/1.35 var(--n-font);color:var(--n-mute)}
+@media (max-width:760px){#ov .n-row{grid-template-columns:1fr}#ov .n-sec .bd{padding:4px 14px 6px}}
+
+/* segmentierte Auswahl */
+#ov .n-seg{display:flex;flex-wrap:wrap;gap:4px;padding:4px;border-radius:12px;background:rgba(255,255,255,.04);border:1px solid var(--n-line);width:fit-content;max-width:100%}
+#ov .n-seg button{padding:9px 15px;border:0;border-radius:9px;background:transparent;color:var(--n-dim);font:600 14px var(--n-font);cursor:pointer;transition:background .12s,color .12s}
+#ov .n-seg button:hover{color:#fff;background:rgba(255,255,255,.06)}
+#ov .n-seg button.on{background:var(--n-red);color:#fff;box-shadow:0 2px 10px rgba(226,0,26,.4)}
+/* Symbol-Chips (Wetter, Jahreszeit, Tageslicht) */
+#ov .n-chips2{display:flex;flex-wrap:wrap;gap:8px}
+#ov .n-chips2 button{display:flex;flex-direction:column;align-items:center;gap:5px;min-width:86px;padding:11px 10px 9px;border-radius:12px;border:1px solid var(--n-line2);background:rgba(255,255,255,.04);color:var(--n-dim);font:600 13px var(--n-font);cursor:pointer;transition:all .12s}
+#ov .n-chips2 button:hover{background:rgba(255,255,255,.09);color:#fff}
+#ov .n-chips2 button.on{background:rgba(226,0,26,.16);border-color:var(--n-red2);color:#fff;box-shadow:inset 0 0 0 1px var(--n-red2)}
+/* große Auswahlkarten (Zugart, Fahrzeug, Zugsicherung) */
+#ov .n-opts{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px}
+#ov .n-opts button{display:flex;gap:12px;align-items:flex-start;text-align:left;padding:13px 14px;border-radius:14px;border:1px solid var(--n-line2);background:rgba(255,255,255,.04);color:var(--n-dim);cursor:pointer;transition:all .12s;min-width:0}
+#ov .n-opts button svg{flex:none;margin-top:1px}
+#ov .n-opts button .tx{display:flex;flex-direction:column;min-width:0}
+#ov .n-opts button b{font:700 15px var(--n-font);color:var(--n-tx)}
+#ov .n-opts button small{font:400 12.5px/1.35 var(--n-font);color:var(--n-mute)}
+#ov .n-opts button:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.3)}
+#ov .n-opts button.on{background:rgba(226,0,26,.16);border-color:var(--n-red2);box-shadow:inset 0 0 0 1px var(--n-red2)}
+#ov .n-opts button.on svg{color:#ff6b78}
+#ov .n-opts button.on small{color:#cfd9e3}
+#ov .n-row .ctl select{max-width:420px}
+/* Schwierigkeit + Zusammenfassung bleiben sichtbar */
+#ov .n-side{align-self:stretch}
+#ov .n-sticky{position:sticky;top:16px;display:grid;gap:18px;z-index:2}
+@media (max-width:980px){#ov .n-sticky{position:static}}
+
+/* ==========================================================================
+   6) STELLWERK: Bedienleiste, Zugliste, Zugleiste, Fahrplan, Karte
+   ========================================================================== */
+/* Bedienleiste: Auswahl-Karte + Gruppen */
+html body #stwPanel>.sbar:last-child{align-items:stretch;gap:12px;flex-wrap:wrap}
+html body #stwPanel #stwSel{display:flex;flex-direction:column;justify-content:center;gap:2px;flex:1 1 260px;min-width:0;max-width:440px;padding:9px 14px;border-radius:12px;background:#05090e;border:1px dashed var(--n-line2);color:var(--n-dim);font:600 13px var(--n-font);white-space:normal}
+#stwSel b{font:700 15px var(--n-font);color:var(--n-dim)}#stwSel small{font:500 12.5px/1.35 var(--n-font);color:var(--n-mute)}
+html body #stwPanel #stwSel.has{border-style:solid;border-color:var(--n-blue);background:rgba(77,163,255,.09)}
+#stwSel.has b{color:#fff}#stwSel.has small{color:#aebfd0}
+#stwPanel .grp{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 8px 6px 12px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--n-line)}
+#stwPanel .grp .gl{font:700 10.5px var(--n-font);letter-spacing:.14em;text-transform:uppercase;color:var(--n-mute);margin-right:2px}
+html body #stwPanel .grp button{display:inline-flex;align-items:center;gap:8px;padding:9px 12px}
+#stwPanel .grp button i{font:700 10.5px ui-monospace,Consolas,monospace;font-style:normal;padding:1px 5px;border-radius:5px;background:rgba(255,255,255,.1);color:inherit;opacity:.8}
+@media (max-width:760px){
+  html body #stwPanel>.sbar:last-child{display:flex;flex-wrap:wrap;gap:8px;padding:10px 10px calc(env(safe-area-inset-bottom,0px) + 10px)}
+  html body #stwPanel #stwSel{flex:1 1 100%;max-width:none}
+  #stwPanel .grp{flex:1 1 100%;display:grid;grid-template-columns:repeat(auto-fit,minmax(104px,1fr));gap:6px;padding:8px}
+  #stwPanel .grp .gl{grid-column:1/-1}
+  html body #stwPanel .grp button{justify-content:center;min-height:46px;padding:8px 6px}
+  #stwPanel .grp button i{display:none}
+}
+@media (max-height:520px) and (orientation:landscape){html body #stwPanel #stwSel{flex:0 0 auto;max-width:30vw}#stwPanel .grp{flex-wrap:nowrap}#stwPanel .grp button i{display:none}}
+
+/* Zugleiste über dem Gleisbild */
+.zbar{display:flex;gap:8px;overflow-x:auto;padding:10px 16px;border-bottom:1px solid var(--n-line);background:rgba(8,13,19,.6);scrollbar-width:thin}
+.zbar .zc{flex:none;display:flex;align-items:center;gap:8px;padding:6px 12px 6px 10px;border-radius:999px;border:1px solid var(--n-line2);background:rgba(255,255,255,.04);color:var(--n-tx);font:600 12.5px var(--n-font);white-space:nowrap}
+.zbar button.zc{cursor:pointer}.zbar button.zc:hover{background:rgba(255,255,255,.1);border-color:var(--c)}
+.zbar .zc i{width:9px;height:9px;border-radius:50%;background:var(--c,#7d98b5);box-shadow:0 0 8px var(--c,transparent)}
+.zbar .zc span{color:var(--n-mute);font-weight:500}.zbar .zc.st{border-color:rgba(255,182,46,.6);color:#ffd68a;--c:#ffb62e}
+
+/* Alle Züge */
+.zv{padding:16px 18px 28px;display:grid;gap:16px;max-width:1280px;margin:0 auto}
+.zv-hint{padding:11px 15px;border-radius:12px;background:rgba(255,182,46,.08);border:1px solid rgba(255,182,46,.3);color:#ffd68a;font-size:13.5px}
+.zv-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.zv-kpi div{padding:12px 16px;border-radius:14px;background:var(--n-sf);border:1px solid var(--n-line);display:flex;flex-direction:column}
+.zv-kpi b{font:800 30px/1 var(--n-cond);color:#fff}.zv-kpi span{font-size:12px;letter-spacing:.05em;text-transform:uppercase;color:var(--n-mute);margin-top:4px}
+.zv-kpi .ok b{color:#6ff0a3}.zv-kpi .wait b{color:#ffcd6b}
+.zv-filter,.fpbar{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.fpbar{padding:12px 18px 0}.fpbar span{font:700 11px var(--n-font);letter-spacing:.12em;text-transform:uppercase;color:var(--n-mute);margin-right:4px}
+html body #stwPanel button.fc{display:inline-flex;gap:8px;align-items:center;padding:7px 14px;border-radius:999px;background:transparent}
+html body #stwPanel button.fc b{font-weight:700;color:var(--n-mute)}
+html body #stwPanel button.fc.on{background:var(--n-blue);border-color:var(--n-blue);color:#04111f}html body #stwPanel button.fc.on b{color:#04111f}
+.zv-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px}
+.zk{position:relative;display:grid;gap:10px;padding:14px 16px 14px 20px;border-radius:14px;background:linear-gradient(180deg,var(--n-sf),var(--n-bg2));border:1px solid var(--n-line);overflow:hidden}
+.zk::before{content:"";position:absolute;left:0;top:0;bottom:0;width:5px;background:var(--c)}
+.zk-h{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.zk-h b{font:800 20px var(--n-cond);color:#fff;margin-right:auto}
+.zk-art{font:600 11px var(--n-font);letter-spacing:.08em;text-transform:uppercase;color:var(--n-mute)}
+.zk-bar{position:relative;height:6px;border-radius:3px;background:rgba(255,255,255,.08);margin:4px 5px}
+.zk-bar u{position:absolute;top:-2px;width:2px;height:10px;background:rgba(255,255,255,.25);text-decoration:none}
+.zk-bar i{position:absolute;top:50%;width:14px;height:14px;margin:-7px 0 0 -7px;border-radius:50%;background:var(--c);border:2px solid #0a1118;box-shadow:0 0 10px var(--c)}
+.zk-m{display:flex;gap:16px;flex-wrap:wrap;color:var(--n-mute);font-size:13px}.zk-m b{color:var(--n-tx);font-weight:700}.zk-c{margin-left:auto}
+.zk-a{display:flex;gap:6px;flex-wrap:wrap}
+html body #stwPanel .zk-a button{padding:7px 11px;font-size:12px}
+.zv-h{margin:6px 0 0;font:700 13px var(--n-font);letter-spacing:.14em;text-transform:uppercase;color:var(--n-dim)}.zv-h small{font-weight:500;letter-spacing:0;text-transform:none;color:var(--n-mute);margin-left:8px}
+.zv-empty{margin:0;padding:18px;border-radius:12px;border:1px dashed var(--n-line2);color:var(--n-mute);text-align:center}
+.zv table{width:100%;margin:0;border-spacing:0 4px}.zv-more{justify-self:start}
+
+/* Karte */
+#stwPanel .kleg{display:inline-flex;gap:6px;align-items:center;color:var(--n-dim);font-size:12.5px;margin-left:6px}
+#stwPanel .kleg i{width:10px;height:10px;border-radius:50%;background:var(--c);margin-left:8px}
+html body #stwPanel [data-k].on{background:var(--n-blue);border-color:var(--n-blue);color:#04111f}
+#kList{position:absolute;z-index:500;left:12px;top:12px;width:230px;max-height:calc(100% - 24px);overflow:auto;display:grid;gap:4px;padding:10px;border-radius:14px;background:rgba(10,17,25,.92);border:1px solid var(--n-line2);backdrop-filter:blur(8px);box-shadow:0 12px 34px rgba(0,0,0,.55)}
+#kList>b{font:700 11px var(--n-font);letter-spacing:.14em;text-transform:uppercase;color:var(--n-mute);margin-bottom:2px}
+html body #stwPanel #kList button{display:flex;align-items:center;gap:8px;text-align:left;padding:7px 9px;border-radius:9px;background:transparent;border-color:transparent}
+#kList button i{flex:none;width:9px;height:9px;border-radius:50%;background:var(--c)}#kList button span{flex:1;font-weight:600;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}#kList button em{font-style:normal;font-size:11.5px;color:var(--n-mute)}
+html body #stwPanel #kList button:hover,html body #stwPanel #kList button.on{background:rgba(77,163,255,.14);border-color:rgba(77,163,255,.4)}
+@media (max-width:760px){#kList{width:calc(100% - 24px);max-height:34%;top:auto;bottom:12px}}
+
+/* Protokoll aufklappbar */
+html body #stwLog{cursor:pointer;transition:height .2s}html body #stwLog.open{height:min(320px,45vh)}
+#stwLog::before{content:"Protokoll · klicken zum Vergrößern";position:sticky;top:-8px;display:block;margin:-8px -16px 6px;padding:5px 16px;background:#05090e;color:var(--n-mute);font:700 10.5px var(--n-font);letter-spacing:.12em;text-transform:uppercase}
+#stwLog.open::before{content:"Protokoll · klicken zum Verkleinern"}
+@media (max-height:520px) and (orientation:landscape){#stwLog.open{display:block}}

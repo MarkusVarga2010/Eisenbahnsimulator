@@ -144,3 +144,48 @@ Startscreen, Anmeldung und Stellwerk wurden optisch und in der Bedienung neu auf
 - **Stellwerk:** Kopfleiste mit Reitern und Live-Kennzahlen (Züge, stehende Züge, gestellte Fahrstraßen, Weichen), Uhr, farbcodierte Bedienleiste (Fahrt grün, Halt rot, Automatik blau), Nothalt hervorgehoben, Gleisbild mit leuchtenden Signalen und Freimeldeabschnitten, Zugtabelle mit Zustands-Pillen, eingefärbtes Protokoll, dunkle Österreichkarte.
 
 Stand der Prüfung: Syntax und der Umbau des Startscreens bzw. der Stellwerk-Leiste wurden in einem simulierten DOM getestet. Ein Test im echten Browser mit 3D-Szene und Supabase steht aus – bitte nach dem Entpacken ansehen und bei Auffälligkeiten Screenshot oder Konsolenausgabe (F12) schicken.
+
+
+## Zweite Ausbaustufe (Stellwerk, Streckenwahl, Profil)
+
+**Stellwerk (`stellwerk.js`, `ui-extras.js`)**
+- Gleisbild neu gezeichnet: Streckenband über die ganze Linie (anklickbar, zeigt Züge), große Klickflächen, Hover-Hinweise, Legende.
+- Zustände sind nicht nur Farbe: gesichert = gestrichelt, belegt = gepunktet, Signal Halt = Querbalken, Fahrt = Längsbalken. Button **Kontrast** schaltet auf Blau/Orange (Farbenblind-Modus, wird gemerkt).
+- Abweisungen erscheinen als Sprechblase direkt am Signal bzw. an der Weiche, mit Grund und betroffenem Zug.
+- Fahrstraßen-Vorschau: Ist ein Startsignal gewählt, zeigt der Mauszeiger über dem Zielsignal die reservierten Abschnitte, Weichen und ob sie frei sind.
+- Tastenkürzel (Hilfe mit `?`), Mausrad-Zoom, Verschieben durch Ziehen, Doppelklick = Ansicht zurücksetzen.
+- Meldungen (Abweisung, Störung, Konflikt) als Einblendung mit Ton; ein Klick springt zum betroffenen Zug.
+- Bildfahrplan: Zugarten farbig, dicke Linie = Halt, Uhrzeitachse, gestrichelter Sollfahrplan der Strecke (Abweichung nach rechts = Verspätung), Hover zeigt Zugnummer und Position.
+- Handy: Reiter scrollen, Bedienleiste als Raster mit großen Tippflächen, Gleisbild startet verkleinert.
+
+**Startscreen**
+- **Strecke wählen**: Dialog mit Österreichkarte und Liste aller Strecken, Suche, Filter nach Bundesland und Länge, „nur noch nicht befahrene“, Richtung wählbar. Der Zufallsknopf bleibt.
+- Einstellungen werden gespeichert (außer Szenario und Richtung).
+- **Fahrerprofil**: Fahrten, Ø Punkte, Bestwert, befahrene Strecken, Abzeichen und letzte Fahrten. Details einer Fahrt (Strecke, Haltegenauigkeit, Verspätung, Zwangsbremsungen) speichert `spiel-kern.js` ab jetzt unter `pyhrn-stats`.
+
+**Technik**
+- `startansage.js` entfernt: Die Datei wurde nie ausgeführt (sie sucht ein Element, das `fuehrerstand.js` entfernt). Die Zugnummer wird jetzt in `start.js` erzeugt.
+- Altes Gleisbild und alter Bildfahrplan in `stellwerk.js` ersetzt statt überlagert.
+- `strecken.js`: GeoNetz-Koordinaten auf 5 Nachkommastellen (ca. 1 m) gerundet, 199 KB → 160 KB.
+- `sw.js`: Cache für three.js, Leaflet und Schriften (nur über https oder localhost).
+- Ladereihenfolge am Ende von `index.html`: `ui-neu.js`, `ui-extras.js`.
+
+Nicht umgesetzt: eine vollständige Entflechtung der übrigen Dateien, die sich gegenseitig überschreiben (`upgrade.js`, `upgrade2.js`, `design.js`, `extras.js`). Das ließ sich ohne Browser-Test nicht gefahrlos machen.
+
+
+## Dritte Ausbaustufe (Startscreen-Konfigurator, Stellwerk-Feinschliff)
+
+**Startscreen**
+- Die Einstellungen sind keine Reiter und Listen mehr, sondern fünf nummerierte Karten: Zug & Fahrt, Wetter & Tageszeit, Betrieb, Sicherung & Hilfen, Grafik & Ton (zugeklappt).
+- Zugart, Fahrzeug und Zugsicherung sind große Auswahlkarten mit Symbol, Wetter, Jahreszeit und Tageslicht Symbol-Chips, kurze Optionen segmentierte Schalter. Jede Zeile hat eine Erklärung.
+- Felder, die erst später Optionen bekommen (z. B. Zuggewicht), erscheinen automatisch.
+- Schwierigkeit und „Deine Fahrt“ bleiben beim Scrollen rechts sichtbar.
+- Die originalen Auswahlfelder bleiben im Dokument (das Spiel liest sie) und werden synchron gehalten.
+
+**Stellwerk**
+- Bedienleiste: links eine Auswahlkarte mit Zustand (Halt/Fahrt, Fahrstraße, Abschnitt frei/belegt, Weiche gerade/Abzweig, verriegelt), daneben die Gruppen Signal und Weiche mit Tastenkürzel-Hinweis.
+- Gleisbild: Zugleiste oben (Zugnummer, Tempo, km; Klick springt zum Zug), gestörte Weichen werden angezeigt.
+- Alle Züge: Kennzahlen, Filter (Alle/Fahrend/Wartend/Andere Strecken), Zugkarten mit Positionsbalken über die Strecke, Zustand und Freigabe-Knöpfen. Andere Strecken als kompakte Tabelle (40 Zeilen, „Alle anzeigen“).
+- Bildfahrplan: Zeitfenster 15/30/60 Minuten wählbar.
+- Karte: Legende, „Meine Strecke“ / „Ganz Österreich“, „Zug folgen“, Haltestellen der eigenen Strecke, Zugliste mit Klick-zum-Zug.
+- Protokoll lässt sich per Klick vergrößern.

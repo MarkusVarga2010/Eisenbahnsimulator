@@ -45,6 +45,113 @@
   // ==========================================================================
   // 2) STARTSCREEN
   // ==========================================================================
+  // ==========================================================================
+  // Konfigurator: Auswahlfelder als Karten, Schalter und Symbole statt langer Listen.
+  // Die originalen <select>-Elemente bleiben erhalten (das Spiel liest ihre Werte); die Bedienelemente spiegeln sie.
+  // ==========================================================================
+  const IC = {
+    sun: '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>',
+    rain: '<path d="M7 15a4 4 0 1 1 .6-7.9A5 5 0 0 1 17 8a3.5 3.5 0 0 1 0 7z"/><path d="M8 18l-1 3M12 18l-1 3M16 18l-1 3"/>',
+    snow: '<path d="M12 2v20M4 7l16 10M20 7L4 17"/>',
+    fog: '<path d="M4 9h12M7 13h13M4 17h10"/>',
+    dice: '<rect x="4" y="4" width="16" height="16" rx="3"/><circle cx="9" cy="9" r="1" fill="currentColor"/><circle cx="15" cy="15" r="1" fill="currentColor"/><circle cx="15" cy="9" r="1" fill="currentColor"/><circle cx="9" cy="15" r="1" fill="currentColor"/>',
+    leaf: '<path d="M5 19c0-9 5-14 15-14 0 10-5 15-14 15"/><path d="M5 19c3-4 6-6 10-8"/>',
+    moon: '<path d="M20 14A8 8 0 0 1 10 4a8 8 0 1 0 10 10z"/>',
+    clock: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    train: '<rect x="6" y="3" width="12" height="14" rx="3"/><path d="M6 11h12M9 21l2-4M15 21l-2-4"/><circle cx="9.5" cy="14" r=".8" fill="currentColor"/><circle cx="14.5" cy="14" r=".8" fill="currentColor"/>',
+    bolt: '<path d="M13 2L5 14h6l-1 8 8-12h-6z"/>',
+    wagon: '<rect x="3" y="7" width="18" height="9" rx="1.5"/><circle cx="8" cy="19" r="1.6"/><circle cx="16" cy="19" r="1.6"/>',
+    shield: '<path d="M12 3l8 3v6c0 5-3.5 8-8 9-4.5-1-8-4-8-9V6z"/><path d="M9 12l2 2 4-4"/>',
+    off: '<circle cx="12" cy="12" r="9"/><path d="M5.6 5.6l12.8 12.8"/>'
+  };
+  const ICON = {
+    "zt:reg": "train", "zt:rex": "bolt", "zt:gut": "wagon",
+    "wx:z": "dice", "wx:k": "sun", "wx:r": "rain", "wx:s": "snow", "wx:n": "fog",
+    "js:so": "sun", "js:he": "leaf", "js:wi": "snow",
+    "lt:echt": "clock", "lt:tag": "sun", "lt:nacht": "moon",
+    "sg:3": "shield", "sg:1": "shield", "sg:2": "shield", "sg:0": "off"
+  };
+  const svgIc = k => k && IC[k] ? `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${IC[k]}</svg>` : "";
+  const HINT = {
+    zt: "Bestimmt, an welchen Bahnhöfen du hältst.", fz: "Lok, Wagen und Fahrverhalten.", ms: "Mehr Gewicht verlängert den Bremsweg.",
+    ki: "Weitere Züge auf deiner Strecke.", sz: "Betriebsprogramm der Strecke.", ab: "Hier beginnt deine Fahrt.", ri: "In welche Richtung du fährst.",
+    js: "Wirkt auf Optik und Schienenhaftung.", wx: "Wirkt auf Sicht und Haftung.", lt: "Tageslicht während der Fahrt.", dl: "Verspätung, die du schon mitbringst.",
+    st: "Langsamfahrstellen, Wild auf den Gleisen u. a.", rt: "Wie oft Signale auf Halt stehen.", op: "Entgegenkommende Züge im Betrieb.",
+    sg: "PZB und Sifa überwachen deine Fahrt.", md: "Wie träge der Zug auf Hebel reagiert.", as: "Zeigt dir, wo du bremsen solltest.", cm: "Perspektive der Fahrt.",
+    ql: "Niedriger läuft flüssiger auf schwachen Geräten.", vl: "Lautstärke von Fahrgeräuschen.", sy: "Bahnhofsansagen und Hinweise."
+  };
+  const SECTIONS = [
+    ["Zug & Fahrt", "Zugart, Fahrzeug und Startpunkt", [["zt", "opts"], ["fz", "opts", 1], ["ms", "select"], ["ki", "seg"], ["sz", "select"], ["ab", "select"], ["ri", "seg"]]],
+    ["Wetter & Tageszeit", "So sieht und fühlt sich die Fahrt an", [["js", "chips"], ["wx", "chips"], ["lt", "chips"], ["dl", "seg"]]],
+    ["Betrieb", "Wie viel passiert auf der Strecke?", [["st", "seg"], ["rt", "seg"], ["op", "seg"]]],
+    ["Sicherung & Hilfen", "Wie streng und wie direkt wird gefahren?", [["sg", "opts"], ["md", "seg"], ["as", "seg"], ["cm", "seg"]]],
+    ["Grafik & Ton", "An dein Gerät anpassen", [["ql", "seg"], ["vl", "seg"], ["sy", "seg"]], 1]
+  ];
+  const teile = (t, plus) => {
+    let m = String(t).match(/^(.*?)\s*\((.*)\)\s*$/); if (m) return [m[1], m[2]];
+    if (plus) { m = String(t).split(" + "); if (m.length > 1) return [m[0], m.slice(1).join(" + ")]; }
+    return [String(t), ""];
+  };
+  function konfigurator(setup) {
+    const sel = id => setup.querySelector("select#" + id);
+    const src = mk("div", "n-src"); src.hidden = true;
+    const used = new Set(), renders = [], root = mk("div", "n-cfg");
+    const labelOf = id => { const l = setup.querySelector('label[for="' + id + '"]'); return l ? l.textContent.trim() : id; };
+
+    function row(id, kind, plus) {
+      const s = sel(id); if (!s) return null; used.add(id);
+      const r = mk("div", "n-row"), lab = mk("div", "lab", `<b>${esc(labelOf(id))}</b><span>${esc(HINT[id] || "")}</span>`), ctl = mk("div", "ctl");
+      r.append(lab, ctl);
+      let mode = kind;
+      const optsOf = () => [...s.options];
+      // Segmentierte Auswahl nur, solange die Beschriftungen kurz bleiben
+      const tooLong = () => mode === "seg" && (optsOf().length > 5 || optsOf().reduce((a, o) => a + teile(o.text)[0].length, 0) > 78);
+      let selectMoved = false;
+      const render = () => {
+        const o = optsOf();
+        r.hidden = !o.length;
+        if (mode === "select" || tooLong()) {
+          if (!selectMoved) { ctl.replaceChildren(s); selectMoved = true; } return;
+        }
+        if (selectMoved) { selectMoved = false; }
+        ctl.className = "ctl " + (kind === "opts" ? "n-opts" : kind === "chips" ? "n-chips2" : "n-seg");
+        ctl.setAttribute("role", "radiogroup"); ctl.setAttribute("aria-label", labelOf(id));
+        ctl.replaceChildren(...o.map(op => {
+          const [t, sub] = teile(op.text, plus), b = document.createElement("button"); b.type = "button"; b.title = op.text;
+          const ic = svgIc(ICON[id + ":" + op.value] || (kind === "opts" && id === "fz" ? (/^v/.test(op.value) ? "wagon" : "train") : ""));
+          b.className = op.value === s.value ? "on" : ""; b.setAttribute("aria-pressed", op.value === s.value ? "true" : "false");
+          b.innerHTML = kind === "opts" ? `${ic}<span class="tx"><b>${esc(t)}</b>${sub ? `<small>${esc(sub)}</small>` : ""}</span>` : kind === "chips" ? `${ic}<span>${esc(t)}</span>` : `<span>${esc(t)}</span>`;
+          b.onclick = () => { if (s.value === op.value) return; s.value = op.value; s.dispatchEvent(new Event("change", { bubbles: true })); };
+          return b;
+        }));
+        if (!ctl.contains(s)) src.append(s);
+      };
+      if (mode === "select") ctl.append(s);
+      renders.push(render);
+      new MutationObserver(render).observe(s, { childList: true });
+      return r;
+    }
+
+    SECTIONS.forEach(([t, d, rows, closed], i) => {
+      const rs = rows.map(([id, k, plus]) => row(id, k, plus)).filter(Boolean); if (!rs.length) return;
+      const sec = mk(closed ? "details" : "section", "n-card n-sec");
+      const head = `<span class="num">${i + 1}</span><span class="tt"><b>${esc(t)}</b><small>${esc(d)}</small></span>`;
+      if (closed) { sec.append(mk("summary", null, head)); } else sec.append(mk("div", "hd", head));
+      const body = mk("div", "bd"); body.append(...rs); sec.append(body); root.append(sec);
+    });
+    // Alles, was oben nicht vorkam (z. B. von anderen Skripten ergänzte Felder), als „Weitere Einstellungen“
+    const rest = [...setup.querySelectorAll("select")].filter(s => s.id && !used.has(s.id));
+    if (rest.length) {
+      const rs = rest.map(s => row(s.id, "select")).filter(Boolean);
+      if (rs.length) { const sec = mk("details", "n-card n-sec"); sec.append(mk("summary", null, `<span class="num">+</span><span class="tt"><b>Weitere Einstellungen</b><small>Zusätzliche Optionen</small></span>`)); const b = mk("div", "bd"); b.append(...rs); sec.append(b); root.append(sec); }
+    }
+    setup.replaceChildren(src, root);
+    const sync = () => renders.forEach(f => f());
+    setup.addEventListener("change", sync);
+    renders.forEach(f => f());
+    return setup;
+  }
+
   function startscreen() {
     const ov = $("ov"), wl = ov && ov.querySelector(".wl");
     if (!wl || wl.classList.contains("nw")) return;
@@ -86,27 +193,8 @@
     const profCard = mk("section", "n-card n-profcard", "<h2>Höhenprofil &amp; Tunnel</h2>");
     if (prof) profCard.append(prof);
 
-    // ----- Einstellungen mit Reitern -----
-    const cfg = mk("section", "n-card"), tabs = mk("div", "n-tabs");
-    cfg.append(tabs);
-    const dets = setup ? [...setup.querySelectorAll(":scope > details")] : [];
-    dets.forEach((d, i) => {
-      const g = d.querySelector(".g");
-      if (g) {   // Beschriftung + Auswahlfeld zu einem Feld zusammenfassen
-        const kids = [...g.children], felder = [];
-        for (let j = 0; j < kids.length; j++) {
-          if (kids[j].tagName === "LABEL" && kids[j + 1] && kids[j + 1].tagName === "SELECT") {
-            const f = mk("div", "n-field"); f.append(kids[j], kids[j + 1]); felder.push(f); j++;
-          } else felder.push(kids[j]);
-        }
-        g.replaceChildren(...felder); g.classList.add("n-fields");
-      }
-      d.open = true;
-      const b = mk("button", i === 0 ? "on" : "", esc((d.querySelector("summary") || {}).textContent || "Einstellungen")); b.type = "button";
-      b.onclick = () => { tabs.querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); dets.forEach(x => x.classList.toggle("on", x === d)); };
-      tabs.append(b); d.classList.toggle("on", i === 0);
-    });
-    if (setup) cfg.append(setup);
+    // ----- Einstellungen als Karten -----
+    const cfg = setup ? konfigurator(setup) : mk("div");
 
     // ----- Seitenleiste: Schnellauswahl, Zusammenfassung, weitere Bereiche -----
     const sel = id => wl.querySelector("select#" + id);
@@ -140,7 +228,7 @@
       const d = mk("details", "n-card n-more"); if (open) d.open = true;
       d.append(mk("summary", null, esc(title))); const c = mk("div"); c.append(...nodes); d.append(c); return d;
     };
-    const side = mk("div", "n-side"); side.append(pcard, scard);
+    const side = mk("div", "n-side"), haft = mk("div", "n-sticky"); haft.append(pcard, scard); side.append(haft);
     if (net || log) { const nc = mk("section", "n-card"); if (net) { net.classList.add("n-net"); nc.append(net); } if (log) nc.append(log); side.append(nc); }
     if (keys) { const kids = [...keys.children].filter(e => e.tagName !== "SUMMARY"); side.append(more("Ablauf & Tastenbelegung", kids)); keys.remove(); }
     if (mp) side.append(more("Mehrspieler & Konto", [mp]));
@@ -186,7 +274,6 @@
         if (/^Alle Züge automatisch/.test(t)) { b.classList.toggle("zl-an", /Ein/.test(t)); b.classList.toggle("zl-aus", /Aus/.test(t)); }
         if (/^Nothalt/.test(t)) { b.classList.add("n-halt"); b.removeAttribute("style"); }
       });
-      if (selEl) selEl.classList.toggle("has", /^Gewählt/.test(selEl.textContent));
     };
     setInterval(upd, 500);
 
