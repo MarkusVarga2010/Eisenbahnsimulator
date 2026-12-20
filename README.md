@@ -189,3 +189,5 @@ Nicht umgesetzt: eine vollständige Entflechtung der übrigen Dateien, die sich 
 - Bildfahrplan: Zeitfenster 15/30/60 Minuten wählbar.
 - Karte: Legende, „Meine Strecke“ / „Ganz Österreich“, „Zug folgen“, Haltestellen der eigenen Strecke, Zugliste mit Klick-zum-Zug.
 - Protokoll lässt sich per Klick vergrößern.
+
+**Startscreen vereinfacht:** Die Karten „Schwierigkeit“ und „Deine Fahrt“ sind entfernt. Der Startscreen ist einspaltig: Kopfbereich, Höhenprofil, fünf Einstellungs-Abschnitte als Ziehharmonika (nur einer offen, die Überschrift zeigt die aktuelle Auswahl) und unten die feste Startleiste. Fahrerprofil, Fahrtenbuch, Tastenbelegung und Mehrspieler stehen zugeklappt unter „Fahrerprofil, Fahrtenbuch & mehr“.

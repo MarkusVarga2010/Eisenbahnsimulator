@@ -132,12 +132,16 @@
       return r;
     }
 
-    SECTIONS.forEach(([t, d, rows, closed], i) => {
+    const lives = [];
+    SECTIONS.forEach(([t, d, rows], i) => {
       const rs = rows.map(([id, k, plus]) => row(id, k, plus)).filter(Boolean); if (!rs.length) return;
-      const sec = mk(closed ? "details" : "section", "n-card n-sec");
-      const head = `<span class="num">${i + 1}</span><span class="tt"><b>${esc(t)}</b><small>${esc(d)}</small></span>`;
-      if (closed) { sec.append(mk("summary", null, head)); } else sec.append(mk("div", "hd", head));
+      const sec = mk("details", "n-card n-sec"); if (i === 0) sec.open = true;
+      const sm = mk("summary", null, `<span class="num">${i + 1}</span><span class="tt"><b>${esc(t)}</b><small></small></span>`);
+      const small = sm.querySelector("small"), ids = rows.map(r => r[0]);
+      lives.push(() => { const v = ids.map(id => { const e = sel(id); return e && e.options.length && e.selectedOptions[0] ? teile(e.selectedOptions[0].text)[0] : ""; }).filter(Boolean).slice(0, 4).join(" · "); small.textContent = v || d; });
+      sec.append(sm);
       const body = mk("div", "bd"); body.append(...rs); sec.append(body); root.append(sec);
+      sec.addEventListener("toggle", () => { if (sec.open) root.querySelectorAll(".n-sec[open]").forEach(o => { if (o !== sec) o.open = false; }); });
     });
     // Alles, was oben nicht vorkam (z. B. von anderen Skripten ergänzte Felder), als „Weitere Einstellungen“
     const rest = [...setup.querySelectorAll("select")].filter(s => s.id && !used.has(s.id));
@@ -146,9 +150,9 @@
       if (rs.length) { const sec = mk("details", "n-card n-sec"); sec.append(mk("summary", null, `<span class="num">+</span><span class="tt"><b>Weitere Einstellungen</b><small>Zusätzliche Optionen</small></span>`)); const b = mk("div", "bd"); b.append(...rs); sec.append(b); root.append(sec); }
     }
     setup.replaceChildren(src, root);
-    const sync = () => renders.forEach(f => f());
+    const sync = () => { renders.forEach(f => f()); lives.forEach(f => f()); };
     setup.addEventListener("change", sync);
-    renders.forEach(f => f());
+    sync();
     return setup;
   }
 
@@ -228,13 +232,15 @@
       const d = mk("details", "n-card n-more"); if (open) d.open = true;
       d.append(mk("summary", null, esc(title))); const c = mk("div"); c.append(...nodes); d.append(c); return d;
     };
-    const side = mk("div", "n-side"), haft = mk("div", "n-sticky"); haft.append(pcard, scard); side.append(haft);
+    const side = mk("div", "n-side");
     if (net || log) { const nc = mk("section", "n-card"); if (net) { net.classList.add("n-net"); nc.append(net); } if (log) nc.append(log); side.append(nc); }
     if (keys) { const kids = [...keys.children].filter(e => e.tagName !== "SUMMARY"); side.append(more("Ablauf & Tastenbelegung", kids)); keys.remove(); }
     if (mp) side.append(more("Mehrspieler & Konto", [mp]));
 
     const main = mk("div", "n-main"); main.append(profCard, cfg);
-    const grid = mk("div", "n-grid"); grid.append(main, side);
+    const grid = mk("div", "n-grid"), rest = mk("details", "n-card n-more n-rest");
+    rest.append(mk("summary", null, "Fahrerprofil, Fahrtenbuch &amp; mehr")); rest.append(side);
+    grid.append(main, rest);
 
     // ----- Startleiste unten -----
     const dock = mk("div", "n-dock");

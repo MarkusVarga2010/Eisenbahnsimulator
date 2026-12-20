@@ -500,3 +500,20 @@ html body #stwLog{cursor:pointer;transition:height .2s}html body #stwLog.open{he
 #stwLog::before{content:"Protokoll · klicken zum Vergrößern";position:sticky;top:-8px;display:block;margin:-8px -16px 6px;padding:5px 16px;background:#05090e;color:var(--n-mute);font:700 10.5px var(--n-font);letter-spacing:.12em;text-transform:uppercase}
 #stwLog.open::before{content:"Protokoll · klicken zum Verkleinern"}
 @media (max-height:520px) and (orientation:landscape){#stwLog.open{display:block}}
+
+/* ==========================================================================
+   7) STARTSCREEN: einspaltig, ruhig, Ziehharmonika
+   ========================================================================== */
+html body #ov .wl.nw{max-width:900px;padding-bottom:140px}
+#ov .n-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}
+#ov .n-hero{padding:clamp(20px,3.5vw,34px);margin-bottom:18px}
+html body #ov .n-hero h1{font-size:clamp(38px,7vw,72px);margin:10px 0 6px}
+#ov .n-hero .sub{margin-bottom:16px}
+#ov .n-line{margin-top:18px}
+#ov #prof{height:130px}
+#ov .n-profcard{padding:12px 16px 6px}
+#ov .n-sec>summary{padding:15px 20px}
+#ov .n-sec .tt small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:62vw}
+#ov .n-sec[open]>summary .tt small{color:var(--n-dim)}
+#ov .n-rest>div{display:grid;gap:18px;padding:0 16px 16px}
+#ov .n-rest .n-card{box-shadow:none}

@@ -23,12 +23,12 @@
       const o = {}; for (const s of sels) o[s.id] = s.value; LS.set("ui-settings", JSON.stringify(o));
     });
     if (sels[0]) sels[0].dispatchEvent(new Event("change", { bubbles: true }));   // Zusammenfassung und Schnellauswahl aktualisieren
-    const pc = wl.querySelector(".n-presets");
+    const pc = wl.querySelector(".n-side");
     if (pc) {
       const r = mk("button", null, "Gemerkte Einstellungen zurücksetzen"); r.type = "button";
       r.style.cssText = "margin-top:12px;background:none;border:0;color:#8bc4ff;font:500 13px inherit;cursor:pointer;padding:4px 0";
       r.onclick = () => { LS.del("ui-settings"); location.reload(); };
-      pc.after(r);
+      pc.append(r);
     }
   }
 
@@ -62,7 +62,7 @@
       h += `<ul class="n-trips">${Z.slice(0, 5).map(z => `<li><span>${esc(z.d ? new Date(z.d).toLocaleDateString("de-AT") : z.ds || "")}</span><b>${esc(z.rn || z.fz || "")}</b><em>${esc(z.pts)} P · ${esc(String(z.note || "").replace(/^\d\s–\s/, ""))}</em></li>`).join("")}</ul>`;
     } else h += `<p class="n-empty">Noch keine Fahrt. Nach deiner ersten Fahrt erscheint hier deine Bewertung mit Haltegenauigkeit, Pünktlichkeit und Bremsungen.</p>`;
     card.insertAdjacentHTML("beforeend", h);
-    side.insertBefore(card, side.children[1] || null);
+    side.insertBefore(card, side.firstChild);
   }
   try { statistik(); } catch (e) { console.error("ui-extras: Statistik", e); }
 
