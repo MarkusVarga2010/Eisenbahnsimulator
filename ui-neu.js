@@ -81,7 +81,7 @@
     ql: "Niedriger läuft flüssiger auf schwachen Geräten.", vl: "Lautstärke von Fahrgeräuschen.", sy: "Bahnhofsansagen und Hinweise."
   };
   const SECTIONS = [
-    ["Zug & Fahrt", "Zugart, Fahrzeug und Startpunkt", [["zt", "opts"], ["fz", "opts", 1], ["ms", "select"], ["ki", "seg"], ["sz", "select"], ["ab", "select"], ["ri", "seg"]]],
+    ["Zug & Fahrt", "Zugart, Fahrzeug und Startpunkt", [["__preset", "preset"], ["zt", "opts"], ["fz", "opts", 1], ["ms", "select"], ["ki", "seg"], ["sz", "select"], ["ab", "select"], ["ri", "seg"]]],
     ["Wetter & Tageszeit", "So sieht und fühlt sich die Fahrt an", [["js", "chips"], ["wx", "chips"], ["lt", "chips"], ["dl", "seg"]]],
     ["Betrieb", "Wie viel passiert auf der Strecke?", [["st", "seg"], ["rt", "seg"], ["op", "seg"]]],
     ["Sicherung & Hilfen", "Wie streng und wie direkt wird gefahren?", [["sg", "opts"], ["md", "seg"], ["as", "seg"], ["cm", "seg"]]],
@@ -92,6 +92,11 @@
     if (plus) { m = String(t).split(" + "); if (m.length > 1) return [m[0], m.slice(1).join(" + ")]; }
     return [String(t), ""];
   };
+  const PRESETS = [
+    ["Einsteiger", "Viele Hilfen, wenig Störungen", { sg: "0", md: ".35", as: "1", st: "0", rt: "3", op: "1", wx: "k", dl: "0", ki: "2" }],
+    ["Realistisch", "Wie im Betrieb", { sg: "3", md: "1", as: "0", st: "1", rt: "6", op: "2", wx: "z", dl: "0", ki: "2" }],
+    ["Profi", "Dichter Verkehr, volle Störungen", { sg: "3", md: "1", as: "0", st: "1", rt: "10", op: "2", wx: "z", dl: "z", ki: "4" }]
+  ];
   function konfigurator(setup) {
     const sel = id => setup.querySelector("select#" + id);
     const src = mk("div", "n-src"); src.hidden = true;
@@ -138,8 +143,24 @@
     }
 
     const lives = [];
+    function presetRow() {
+      const r = mk("div", "n-row"), ctl = mk("div", "ctl n-opts");
+      r.append(mk("div", "lab", "<b>Schwierigkeit</b><span>Schnellauswahl für Zugsicherung, Fahrverhalten, Betrieb und Wetter. Danach kannst du alles einzeln ändern.</span>"), ctl);
+      const btns = PRESETS.map(([t, sub, v]) => {
+        const b = document.createElement("button"); b.type = "button"; b.innerHTML = `<span class="tx"><b>${esc(t)}</b><small>${esc(sub)}</small></span>`;
+        b.onclick = () => {
+          let first = null;
+          for (const k in v) { const e = sel(k); if (e && [...e.options].some(o => o.value === v[k])) { e.value = v[k]; first = first || e; } }
+          if (first) first.dispatchEvent(new Event("change", { bubbles: true }));
+        };
+        return b;
+      });
+      ctl.append(...btns);
+      renders.push(() => btns.forEach((b, i) => { const v = PRESETS[i][2], on = Object.keys(v).every(k => !sel(k) || sel(k).value === v[k]); b.classList.toggle("on", on); b.setAttribute("aria-pressed", on ? "true" : "false"); }));
+      return r;
+    }
     SECTIONS.forEach(([t, d, rows], i) => {
-      const rs = rows.map(([id, k, plus]) => row(id, k, plus)).filter(Boolean); if (!rs.length) return;
+      const rs = rows.map(([id, k, plus]) => id === "__preset" ? presetRow() : row(id, k, plus)).filter(Boolean); if (!rs.length) return;
       const sec = mk("details", "n-card n-sec"); if (i === 0) sec.open = true;
       const sm = mk("summary", null, `<span class="num">${i + 1}</span><span class="tt"><b>${esc(t)}</b><small></small></span>`);
       const small = sm.querySelector("small"), ids = rows.map(r => r[0]);
@@ -207,31 +228,12 @@
 
     // ----- Seitenleiste: Schnellauswahl, Zusammenfassung, weitere Bereiche -----
     const sel = id => wl.querySelector("select#" + id);
-    const PRE = [
-      ["ein", "Einsteiger", "Hilfen an", { sg: "0", md: ".35", as: "1", st: "0", rt: "3", op: "1", wx: "k", dl: "0", ki: "2" }],
-      ["real", "Realistisch", "Standard", { sg: "3", md: "1", as: "0", st: "1", rt: "6", op: "2", wx: "z", dl: "0", ki: "2" }],
-      ["pro", "Profi", "Anspruchsvoll", { sg: "3", md: "1", as: "0", st: "1", rt: "10", op: "2", wx: "z", dl: "z", ki: "4" }]
-    ];
-    const presets = mk("div", "n-presets");
-    const pcard = mk("section", "n-card", "<h2>Schwierigkeit</h2>"); pcard.append(presets);
-    const markPreset = () => presets.querySelectorAll("button").forEach((b, i) => {
-      const v = PRE[i][3]; b.classList.toggle("on", Object.keys(v).every(k => !sel(k) || sel(k).value === v[k]));
-    });
-    PRE.forEach(([id, t, s, v]) => {
-      const b = mk("button", "", `${esc(t)}<small>${esc(s)}</small>`); b.type = "button";
-      b.onclick = () => { for (const k in v) { const e = sel(k); if (e && [...e.options].some(o => o.value === v[k])) { e.value = v[k]; e.dispatchEvent(new Event("change", { bubbles: true })); } } markPreset(); sum(); };
-      presets.append(b);
-    });
-
-    const SUM = [["Zugart", "zt"], ["Fahrzeug", "fz"], ["Szenario", "sz"], ["Jahreszeit", "js"], ["Wetter", "wx"], ["Tageslicht", "lt"]];
-    const ul = mk("ul", "n-sum"), scard = mk("section", "n-card", "<h2>Deine Fahrt</h2>"); scard.append(ul);
     const info = mk("div", "n-info");
     const sum = () => {
-      ul.innerHTML = SUM.map(([l, id]) => { const e = sel(id); return e ? `<li><span>${l}</span><b>${esc(e.selectedOptions[0] ? e.selectedOptions[0].text.replace(/\s*\(.*\)$/, "") : "")}</b></li>` : ""; }).join("");
       const f = sel("fz"), z = sel("zt");
       info.innerHTML = `<b>${esc(rt ? rt.name : "Fahrt")}</b><span>${esc(f && f.selectedOptions[0] ? f.selectedOptions[0].text : "")}${z && z.selectedOptions[0] ? " · " + esc(z.selectedOptions[0].text.replace(/\s*\(.*\)$/, "")) : ""}</span>`;
     };
-    wl.addEventListener("change", () => { markPreset(); sum(); });
+    wl.addEventListener("change", () => sum());
 
     const more = (title, nodes, open) => {
       const d = mk("details", "n-card n-more"); if (open) d.open = true;
@@ -267,7 +269,7 @@
     wl.replaceChildren(hero, grid);
     if (foot) { foot.className = "n-foot"; wl.append(foot); }
     ov.append(dock);
-    sum(); markPreset();
+    sum();
     requestAnimationFrame(() => window.dispatchEvent(new Event("resize")));   // Höhenprofil in neuer Breite zeichnen
   }
   try { startscreen(); } catch (e) { console.error("ui-neu: Startscreen", e); }
