@@ -550,3 +550,41 @@ html body #ov .n-dock .n-rbtn{background:rgba(255,255,255,.05);border:1px solid 
 html body #ov .n-dock .n-rlist button{display:block;width:100%;text-align:left;padding:11px 14px;border-radius:10px;background:rgba(255,255,255,.04);border:1px solid var(--n-line);color:var(--n-tx);font:500 14px var(--n-font);cursor:pointer;white-space:normal}
 html body #ov .n-dock .n-rlist button:hover{background:rgba(255,255,255,.1)}
 @media (max-width:640px){#ov .n-dock .n-resume{flex:1 1 100%}html body #ov .n-dock .n-rbtn{width:100%}#ov .n-rlist{width:100%}}
+
+/* ==========================================================================
+   9) STELLWERK: ruhige Kopfleiste, Bedienleiste nach Auswahl, schmales Protokoll
+   ========================================================================== */
+html body #stwPanel>.sbar:first-child{flex-wrap:nowrap;gap:10px;padding:10px 16px}
+#stwRoute{flex:1 1 0;display:flex;align-items:baseline;gap:10px}
+#stwRoute::before{align-self:center}
+#stwRoute b{font:700 17px var(--n-font);color:#fff;white-space:nowrap}
+#stwRoute small{font:500 13px var(--n-font);color:var(--n-mute);overflow:hidden;text-overflow:ellipsis}
+#stwPanel .tabs{display:inline-flex;gap:2px;padding:4px;border-radius:12px;background:rgba(255,255,255,.05);border:1px solid var(--n-line);flex:none}
+html body #stwPanel .tabs [data-tab]{border-radius:9px;padding:8px 18px;background:transparent;border-color:transparent;color:var(--n-dim)}
+html body #stwPanel .tabs [data-tab].on{background:var(--n-sf3);border-color:transparent;color:#fff;box-shadow:inset 0 -2px 0 var(--n-blue),0 2px 8px rgba(0,0,0,.35)}
+#stwChips{display:none}
+/* Menü ⋯ */
+.stw-more{position:relative;flex:none}
+html body #stwPanel #stwMore{width:40px;height:40px;padding:0;font-size:20px;line-height:1;border-radius:10px}
+.stw-pop{display:none;position:absolute;right:0;top:calc(100% + 10px);z-index:12;min-width:250px;gap:6px;padding:8px;border-radius:14px;background:#0e1823;border:1px solid var(--n-line2);box-shadow:0 18px 50px rgba(0,0,0,.7)}
+.stw-more.open .stw-pop{display:grid}
+html body #stwPanel .stw-pop>button,#stwPanel .stw-pop>select{width:100%;text-align:left;box-sizing:border-box}
+html body #stwPanel .stw-pop #fdlRoute{max-width:none!important;margin:0!important;width:100%}
+.stw-zoom{display:flex;align-items:center;gap:8px;padding:2px 4px}.stw-zoom span{flex:1;color:var(--n-mute);font:600 13px var(--n-font)}
+/* Bedienleiste zeigt nur, was zur Auswahl passt */
+#stwPanel:not([data-sel="s"]):not([data-sel="w"]) .grp{display:none}
+#stwPanel[data-sel="s"] .grp[data-g="w"],#stwPanel[data-sel="w"] .grp[data-g="s"]{display:none}
+html body #stwPanel:not([data-sel="s"]):not([data-sel="w"]) #stwSel{max-width:none;flex:1 1 100%}
+/* Protokoll: eine Zeile, per Klick aufklappen */
+html body #stwLog{height:34px;overflow:hidden;padding:7px 16px}
+html body #stwLog::before{display:none}
+html body #stwLog.open{height:min(320px,45vh);overflow:auto;padding:8px 16px}
+html body #stwLog.open::before{display:block}
+@media (max-width:760px){
+  html body #stwPanel>.sbar:first-child{flex-wrap:wrap;overflow:visible;gap:8px}
+  html body #stwPanel>.sbar:first-child>*{flex:none}
+  html body #stwPanel>.sbar:first-child>#stwRoute{flex:1 1 0;min-width:0}
+  html body #stwPanel>.sbar:first-child>.tabs{order:9;flex:1 1 100%;overflow-x:auto}
+  html body #stwPanel .tabs [data-tab]{flex:1;padding:9px 6px}
+  #stwRoute small{display:none}
+}

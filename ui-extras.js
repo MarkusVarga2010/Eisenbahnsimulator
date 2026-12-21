@@ -180,9 +180,19 @@
 
     // Kopfleiste: Kontrast und Hilfe
     const clock = $("stwClock");
-    const cb = mk("button", null, "Kontrast"); cb.type = "button"; cb.id = "stwCBbtn"; cb.title = "Farbenblind-Modus: Blau/Orange statt Rot/Grün";
-    const hb = mk("button", null, "?"); hb.type = "button"; hb.id = "stwHelp"; hb.title = "Tastenkürzel (?)";
+    const cb = mk("button", null, "Farbenblind-Modus"); cb.type = "button"; cb.id = "stwCBbtn"; cb.title = "Farbenblind-Modus: Blau/Orange statt Rot/Grün";
+    const hb = mk("button", null, "Tastenkürzel  ?"); hb.type = "button"; hb.id = "stwHelp"; hb.title = "Tastenkürzel (?)";
     if (clock) clock.before(cb, hb);
+    // Kopfleiste aufräumen: Zoom, Stellpult, Kontrast, Hilfe, Streckenwahl und Beenden wandern in das Menü „⋯“
+    const bar = panel.querySelector(".sbar"), pop = mk("div", "stw-pop"), more = mk("div", "stw-more");
+    const mb = mk("button", null, "⋯"); mb.type = "button"; mb.id = "stwMore"; mb.title = "Weitere Funktionen"; mb.setAttribute("aria-haspopup", "true");
+    const zoom = mk("div", "stw-zoom", "<span>Ansicht</span>"); zoom.append($("stwZm"), $("stwZp"));
+    const pb = [...panel.querySelectorAll("button")].find(b => /^Stellpult|^Zurück zur Strecke/.test(b.textContent));
+    pop.append(...[zoom, pb, cb, hb, $("stwClose")].filter(Boolean));
+    more.append(mb, pop); if (clock) clock.after(more); else bar.append(more);
+    mb.onclick = e => { e.stopPropagation(); more.classList.toggle("open"); };
+    document.addEventListener("click", e => { if (!more.contains(e.target)) more.classList.remove("open"); });
+    document.addEventListener("keydown", e => { if (e.key === "Escape") more.classList.remove("open"); });
     const syncCB = () => cb.classList.toggle("on", panel.classList.contains("cb"));
     cb.onclick = () => { window.STW_CB && window.STW_CB(); syncCB(); };
     syncCB();
@@ -210,7 +220,7 @@
       else if (K === "r") click('[data-cmd="strasse"]');
       else if (K === "w") click('[data-cmd="weiche"]');
       else if (K === "e") click('[data-cmd="stoer"]');
-      else if (K === "z") { const b = byText(/^Alle Züge automatisch/); if (b && !b.disabled) b.click(); }
+      else if (K === "z") { const b = byText(/^Automatik:/); if (b && !b.disabled) b.click(); }
       else if (K === "n" && e.shiftKey) { const b = byText(/^Nothalt/); if (b && !b.disabled) b.click(); }
       else if (/^[1-4]$/.test(K)) click('[data-tab="' + ["bild", "fahrplan", "alle", "karte"][+K - 1] + '"]');
       else if (K === "+" || K === "=") window.STW_ZOOM && window.STW_ZOOM(1.2);

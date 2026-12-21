@@ -52,7 +52,7 @@ const css=document.createElement('style');css.textContent=`#stwToggle{position:f
 #stwLog{background:#0a1118;border-top:0;color:#9fd0ff;height:84px}#stwBody td,#stwBody th{border-bottom:1px solid #1d2b3a}#stwBody{padding:0}
 `;document.head.appendChild(css);
 const stwBtn=document.createElement('button');stwBtn.id='stwToggle';stwBtn.textContent='Stellwerk';stwBtn.style.display='none';document.body.appendChild(stwBtn);
-const stw=document.createElement('div');stw.id='stwPanel';stw.innerHTML=`<div class="sbar"><strong id="stwRoute"></strong><button data-tab="karte">Karte</button><button data-tab="bild" class="on">Gleisbild</button><button data-tab="fahrplan">Bildfahrplan</button><button data-tab="alle">Alle Züge</button><button id="stwZp">+</button><button id="stwZm">−</button><b class="z" id="stwClock"></b><button id="stwClose">Zum Führerstand</button></div><div id="stwBody"></div><div id="stwLog"></div><div class="sbar"><div id="stwSel" class="n-insp"><b>Nichts gewählt</b><small>Signal oder Weiche im Gleisbild antippen</small></div><div class="grp"><span class="gl">Signal</span><button data-cmd="fahrt">Fahrstraße stellen<i>F</i></button><button data-cmd="halt">Halt<i>H</i></button><button data-cmd="auto">Automatik<i>A</i></button><button data-cmd="strasse">Start → Ziel<i>R</i></button></div><div class="grp"><span class="gl">Weiche</span><button data-cmd="weiche">Umstellen<i>W</i></button><button data-cmd="stoer">Störung beheben<i>E</i></button></div></div>`;document.body.appendChild(stw);
+const stw=document.createElement('div');stw.id='stwPanel';stw.innerHTML=`<div class="sbar"><strong id="stwRoute"></strong><span class="tabs"><button data-tab="bild" class="on">Gleisbild</button><button data-tab="fahrplan">Fahrplan</button><button data-tab="alle">Züge</button><button data-tab="karte">Karte</button></span><button id="stwZp">+</button><button id="stwZm">−</button><b class="z" id="stwClock"></b><button id="stwClose">Zum Führerstand</button></div><div id="stwBody"></div><div id="stwLog"></div><div class="sbar"><div id="stwSel" class="n-insp"><b>Nichts gewählt</b><small>Signal oder Weiche im Gleisbild antippen</small></div><div class="grp" data-g="s"><span class="gl">Signal</span><button data-cmd="fahrt">Fahrstraße stellen<i>F</i></button><button data-cmd="halt">Halt<i>H</i></button><button data-cmd="auto">Automatik<i>A</i></button><button data-cmd="strasse">Start → Ziel<i>R</i></button></div><div class="grp" data-g="w"><span class="gl">Weiche</span><button data-cmd="weiche">Umstellen<i>W</i></button><button data-cmd="stoer">Störung beheben<i>E</i></button></div></div>`;document.body.appendChild(stw);
 const stw$=id=>stw.querySelector('#'+id);let stwTimer=null,stwTab='bild',sel=null;
 function stwLog(t,lv){const l=document.getElementById('stwLog');if(!l)return;const d=document.createElement('div');d.textContent=new Date().toLocaleTimeString('de-AT')+'  '+t;l.prepend(d);while(l.children.length>50)l.lastChild.remove();try{window.STW_TOAST&&window.STW_TOAST(t,lv)}catch(e){}}
 function stwOpen(on,tab){if(on&&!fdl)return; // nur der Fahrdienstleiter im Dienst
@@ -84,7 +84,7 @@ const zuege=()=>[{n:'Eigener Zug',m:S.x,v:S.v},...KI.map(k=>({n:k.nr,m:k.m,v:k.v
 // Signale direkt vor einem fahrenden Zug bleiben unberührt, damit keine Zwangsbremsung entsteht
 const frei=q=>!zuege().some(t=>t.v>1&&q.m>t.m&&q.m-t.m<600);
 const zlBtn=document.createElement('button'),nh=document.createElement('button');
-const zlText=()=>{zlBtn.textContent='Alle Züge automatisch: '+(zl?'Ein':'Aus (Handbetrieb)')};zlText();nh.textContent='Nothalt';nh.style.background='#d22';nh.style.color='#fff';
+const zlText=()=>{zlBtn.textContent='Automatik: '+(zl?'Ein':'Aus')};zlText();nh.textContent='Nothalt';nh.style.background='#d22';nh.style.color='#fff';
 stw$('stwClock').before(zlBtn,nh);
 zlBtn.onclick=()=>{if(!canOp())return stwLog(nurFdl());zl=!zl;for(const[q]of zlSig()){if(zl){if(q.manual==='halt')delete q.manual}else if(q.manual!=='fahrt'&&frei(q))q.manual='halt'}zlText();sigUpdate();stwLog(zl?'Zuglenkung stellt wieder selbsttätig.':'Handbetrieb: Stelle für jeden Zug die Fahrstraße.');stwDraw()};
 nh.onclick=()=>{if(!canOp())return stwLog(nurFdl());zl=false;zlText();for(const[q,i]of zlSig()){if(q.manual==='fahrt')window.STW_REMOTE_SEND?.('signal','S'+i,'halt').catch(()=>{});q.manual='halt'}sigUpdate();stwLog('NOTHALT: alle Hauptsignale auf Halt.');stwDraw()};
@@ -131,11 +131,11 @@ function gleisbild(){
  // ---- Kopf ----
  const nHalt=haupt.some(s=>s.manual==='halt'),nFs=haupt.some(s=>s.manual==='fahrt'),nBel=T.some(t=>t.m>=lo&&t.m<hi);
  o+=`<rect width="${W}" height="64" fill="#0d1620"/><path d="M0 64H${W}" stroke="#223244"/>`+txt(28,34,z.s.n,'#fff',25,'start',800)+txt(28,53,'Betriebsstelle '+(k+1)+' von '+zs.length+' · km '+(z.m/1000).toFixed(1),'#7f93a8',12,'start',500);
- [['Zuglenkung',zl,STW_OK],['Halt gesetzt',nHalt,STW_BAD],['Fahrstraße',nFs,STW_OK],['Belegt',nBel,STW_BAD],['Störung',stoer.size>0,STW_WARN]].forEach(([t,an,c],i)=>{o+=`<g transform="translate(${W-640+i*104} 26)"><circle cx="6" cy="6" r="5" style="fill:${an?c:'#243546'}"/>${txt(18,10,t,an?'#cfe0f0':'#51657a',11,'start',600)}</g>`});
- o+=txt(W-28,41,typeof clk==='function'?clk(S.t):'','#8fe3ff',24,'end',800);
+
+
  // ---- Streckenband (ganze Strecke, anklickbar) ----
  const OX=m=>60+(KMm?Math.max(0,Math.min(1,m/KMm)):0)*1080;
- o+=`<rect x="20" y="76" width="1160" height="76" rx="12" fill="#0d1620" stroke="#1d2b3a"/>`+txt(36,96,'Strecke · tippen zum Wechseln','#62758a',11,'start',700)+gl('M60 120H1140','#2a3b4f',5);
+ o+=`<rect x="20" y="76" width="1160" height="76" rx="12" fill="#0d1620" stroke="#1d2b3a"/>`+gl('M60 120H1140','#2a3b4f',5);
  o+=`<rect x="${OX(lo)}" y="104" width="${Math.max(6,OX(hi)-OX(lo))}" height="32" rx="8" fill="rgba(77,163,255,.14)" stroke="#4da3ff" stroke-width="1.5"/>`;
  zs.forEach((q,j)=>{const x=OX(q.m),cur=j===k;o+=`<g data-bf="${j}" style="cursor:pointer"><title>${esc(q.s.n)} · km ${(q.m/1000).toFixed(1)}</title><rect x="${x-8}" y="106" width="16" height="30" fill="transparent"/><circle cx="${x}" cy="120" r="${cur?8:q.s.halt?5:3}" style="fill:${cur?'#fff':q.s.halt?'#9fb3c8':'#4a5d72'}"/></g>`});
  T.filter(t=>!t.side).forEach(t=>{const x=OX(t.m);o+=`<g pointer-events="none"><path d="M${x} 112l-5-9h10z" style="fill:${t.c||STW_OK}"/></g>`});
@@ -171,27 +171,24 @@ function gleisbild(){
    +`<rect x="${x-24}" y="${y-12}" width="48" height="24" rx="12" fill="#0a0f16" stroke="${on?'#fff':ar||wartet?STW_BLUE:'#33475c'}" stroke-width="${on||ar||wartet?3:1.5}"/>`
    +`<circle cx="${x-11}" cy="${y}" r="${r}" style="fill:${c}"/><circle cx="${x+11}" cy="${y}" r="${r}" style="fill:#1b2733"/>`
    +(red?`<rect x="${x+8}" y="${y-2}" width="6" height="4" style="fill:#7a8da1"/>`:`<rect x="${x+9}" y="${y-5}" width="4" height="10" style="fill:#7a8da1"/>`)
-   +txt(x,y-18,q.kind+(i+1)+(red?' · Halt':' · Fahrt'),c,11,'middle',700)+`</g>`;
+   +txt(x,y-18,q.kind+(i+1),c,11,'middle',700)+`</g>`;
   if(stwFlash&&stwFlash.k==='s:'+i&&Date.now()<stwFlash.until){const w=Math.max(160,stwFlash.text.length*7);fl+=`<g pointer-events="none"><rect x="${Math.max(10,Math.min(W-w-10,x-w/2))}" y="${y-74}" width="${w}" height="34" rx="9" fill="#2a0d0b" stroke="${STW_BAD}" stroke-width="2"/>${txt(Math.max(10,Math.min(W-w-10,x-w/2))+w/2,y-52,stwFlash.text,'#ffd0cc',12,'middle',700)}</g>`}});
  XSD.forEach((d,i)=>{if(stwFlash&&stwFlash.k==='w:'+i&&Date.now()<stwFlash.until&&(d[0]+d[1])*500>=lo&&(d[0]+d[1])*500<hi){const x=(X(d[0]*1000)+Math.max(X(d[1]*1000),X(d[0]*1000)+130))/2,w=Math.max(160,stwFlash.text.length*7);fl+=`<g pointer-events="none"><rect x="${Math.max(10,Math.min(W-w-10,x-w/2))}" y="${YL-76}" width="${w}" height="34" rx="9" fill="#2a0d0b" stroke="${STW_BAD}" stroke-width="2"/>${txt(Math.max(10,Math.min(W-w-10,x-w/2))+w/2,YL-54,stwFlash.text,'#ffd0cc',12,'middle',700)}</g>`}});
  // ---- Züge ----
  T.filter(t=>t.m>=lo&&t.m<hi).forEach(t=>{const x=X(t.m),y=t.side?Y2:Y1,s=String(t.n),w=s.length*8.2+34,c=t.c||STW_OK;
-  o+=`<g pointer-events="none"><rect x="${x-w/2}" y="${y-13}" width="${w}" height="26" rx="13" fill="#070b10" stroke="${c}" stroke-width="2.5"/><path d="M${x+w/2-17} ${y-5}l9 5-9 5z" style="fill:${c}"/><text x="${x-6}" y="${y+4.5}" style="fill:${c}" font-size="12.5" font-weight="700" text-anchor="middle">${esc(s)}</text>${t.v!=null?txt(x,y+30,Math.round(t.v)+' km/h'+(t.g?' · '+t.g:''),'#9fb3c8',11,'middle',600):t.g?txt(x,y+30,t.g,'#9fb3c8',11,'middle',600):''}</g>`});
+  o+=`<g pointer-events="none"><rect x="${x-w/2}" y="${y-13}" width="${w}" height="26" rx="13" fill="#070b10" stroke="${c}" stroke-width="2.5"/><path d="M${x+w/2-17} ${y-5}l9 5-9 5z" style="fill:${c}"/><text x="${x-6}" y="${y+4.5}" style="fill:${c}" font-size="12.5" font-weight="700" text-anchor="middle">${esc(s)}</text>${(()=>{const l=t.v!=null&&t.v>1?Math.round(t.v)+' km/h':(t.g||(t.v!=null?'steht':''));return l?txt(x,y+30,l,'#9fb3c8',11,'middle',600):''})()}</g>`});
  (window.STW_SPIELER?.()||[]).slice(0,5).forEach((p,j)=>{const nah=zs.reduce((q,v,i)=>Math.abs(v.m-p.m)<Math.abs(zs[q].m-p.m)?i:q,0);o+=`<g data-bf="${nah}" style="cursor:pointer">${txt(24,182+j*16,'◎ '+p.n+'  km '+(p.m/1000).toFixed(1)+'  '+Math.round(p.v)+' km/h','#ffd800',12)}</g>`});
  o+=fl;
- // ---- Legende (Farbe + Muster + Form) ----
- const LY=590;o+=`<rect x="20" y="${LY-26}" width="1160" height="74" rx="12" fill="#0d1620" stroke="#1d2b3a"/>`;
+ // ---- Legende (eine Zeile; Farbe + Muster + Form) ----
+ const LY=604;o+=`<rect x="20" y="${LY-22}" width="1160" height="44" rx="12" fill="#0d1620" stroke="#1d2b3a"/>`;
  [['frei',gl(`M0 0H44`,STW_FREE,6)],['gesichert (gestrichelt)',gl(`M0 0H44`,STW_OK,6)+gl(`M0 0H44`,'#fff',2,'stroke-dasharray="16 10" opacity=".5"')],['belegt (gepunktet)',gl(`M0 0H44`,STW_BAD,6)+gl(`M0 0H44`,'#fff',2,'stroke-dasharray="2 9" opacity=".75"')]].forEach(([t,s],i)=>o+=`<g transform="translate(${44+i*210} ${LY})">${s}${txt(56,4,t,'#9fb3c8',12)}</g>`);
- o+=`<g transform="translate(700 ${LY})"><circle r="7" style="fill:${STW_BAD}"/><rect x="12" y="-2" width="7" height="4" style="fill:#7a8da1"/>${txt(28,4,'Halt (Querbalken)','#9fb3c8',12)}</g><g transform="translate(880 ${LY})"><circle r="7" style="fill:${STW_OK}"/><rect x="13" y="-5" width="4" height="10" style="fill:#7a8da1"/>${txt(28,4,'Fahrt (Längsbalken)','#9fb3c8',12)}</g>`;
- [['Lokführer','#ffd800'],['KI-Zug','#4fd8ff'],['Gegenzug','#ff8cf0']].forEach(([t,c],i)=>o+=`<g transform="translate(${44+i*140} ${LY+30})"><rect x="-4" y="-7" width="22" height="14" rx="7" fill="none" stroke="${c}" stroke-width="2.5"/>${txt(26,4,t,'#9fb3c8',12)}</g>`);
- o+=txt(1176,LY+34,stwCB?'Farbenblind-Modus: Blau/Orange':'Rot/Grün · Muster und Symbole zeigen den Zustand auch ohne Farbe','#62758a',11,'end',500);
+ o+=`<g transform="translate(700 ${LY})"><circle r="7" style="fill:${STW_BAD}"/><rect x="12" y="-2" width="7" height="4" style="fill:#7a8da1"/>${txt(28,4,'Halt (Querbalken)','#9fb3c8',12)}</g><g transform="translate(900 ${LY})"><circle r="7" style="fill:${STW_OK}"/><rect x="13" y="-5" width="4" height="10" style="fill:#7a8da1"/>${txt(28,4,'Fahrt (Längsbalken)','#9fb3c8',12)}</g>`;
  // ---- Navigation ----
- const knopf=(x,t,d)=>`<g data-bf="${d}" style="cursor:pointer" class="nav"><rect x="${x}" y="660" width="260" height="40" rx="20" fill="#13202d" stroke="#2f6fb3" stroke-width="1.5"/>${txt(x+130,685,t,'#cfe0f0',14,'middle',700)}</g>`;
+ const knopf=(x,t,d)=>`<g data-bf="${d}" style="cursor:pointer" class="nav"><rect x="${x}" y="640" width="260" height="40" rx="20" fill="#13202d" stroke="#2f6fb3" stroke-width="1.5"/>${txt(x+130,665,t,'#cfe0f0',14,'middle',700)}</g>`;
  if(k)o+=knopf(20,'◀ '+zs[k-1].s.n.slice(0,24),k-1);
  if(k<zs.length-1)o+=knopf(920,zs[k+1].s.n.slice(0,24)+' ▶',k+1);
- o+=txt(600,685,'ESTW '+RT.name,'#51657a',13,'middle',600);
- const zb=T.map(t=>`<button class="zc" data-focus="${esc(t.n)}" style="--c:${t.c||'#4fd8ff'}"><i></i><b>${esc(t.n)}</b><span>${t.v!=null?Math.round(t.v)+' km/h · ':''}km ${(t.m/1000).toFixed(1)}</span></button>`).join('')+[...stoer].map(i=>`<span class="zc st"><i></i><b>W${i+1}</b><span>gestört</span></span>`).join('');
- return `<div class="zbar">${zb||'<span class="zc">Keine Züge unterwegs</span>'}</div><svg viewBox="0 0 ${W} 724" role="img" aria-label="Gleisbild ${esc(z.s.n)}" style="display:block;width:${Math.round(100*stwZoom)}%;height:auto;min-width:${Math.round(760*stwZoom)}px;font-family:'Barlow','Segoe UI',Arial,sans-serif">${o}</svg>`}
+  const zb=T.map(t=>`<button class="zc" data-focus="${esc(t.n)}" style="--c:${t.c||'#4fd8ff'}"><i></i><b>${esc(t.n)}</b><span>${t.v!=null?Math.round(t.v)+' km/h · ':''}km ${(t.m/1000).toFixed(1)}</span></button>`).join('')+[...stoer].map(i=>`<span class="zc st"><i></i><b>W${i+1}</b><span>gestört</span></span>`).join('');
+ return `<div class="zbar">${zb||'<span class="zc">Keine Züge unterwegs</span>'}</div><svg viewBox="0 0 ${W} 696" role="img" aria-label="Gleisbild ${esc(z.s.n)}" style="display:block;width:${Math.round(100*stwZoom)}%;height:auto;min-width:${Math.round(760*stwZoom)}px;font-family:'Barlow','Segoe UI',Arial,sans-serif">${o}</svg>`}
 
 function strasseZiel(j){const a=SG[stwArm],b=SG[j];stwArm=null;if(!a||!b||b.m<=a.m)return stwLog('Fahrstraße abgebrochen: Ziel muss hinter dem Start liegen.');
  const ids=SG.map((q,i)=>[q,i]).filter(([q])=>(q.kind==='E'||q.kind==='B')&&q.m>=a.m&&q.m<b.m);
@@ -258,7 +255,7 @@ const pult=document.createElement('iframe'),pultBtn=document.createElement('butt
 pultBtn.textContent='Stellpult';stw$('stwBody').before(pult);stw$('stwClock').before(pultBtn);
 pultBtn.onclick=()=>{const an=pult.style.display==='none';if(an&&!pult.getAttribute('src'))pult.src='stellpult.html';if(an)window.STW_KARTE?.(false);pult.style.display=an?'block':'none';for(const e of[stw$('stwBody'),stw$('stwLog'),stw$('stwSel').parentElement])e.style.display=an?'none':'';pultBtn.textContent=an?'Zurück zur Strecke':'Stellpult';if(!an)stwSetTab(stwTab)};
 function stwDraw(){if(!stw.classList.contains('on'))return;
- stw$('stwRoute').textContent=fdl?'Fahrdienstleiter · Stellwerk '+(window.FDL_STATION_NAME||'')+' · '+RT.name:'ESTW '+RT.name+(canOp()?'':' (nur Ansicht)');zlBtn.disabled=nh.disabled=!canOp();stw$('stwClock').textContent=typeof clk==='function'?clk(S.t):'';
+ stw$('stwRoute').innerHTML=fdl?'<b>Stellwerk '+esc(window.FDL_STATION_NAME||'')+'</b><small>'+esc(RT.name)+'</small>':'<b>ESTW '+esc(RT.name)+'</b>'+(canOp()?'':'<small>nur Ansicht</small>');stw.dataset.sel=sel?sel.t:'';zlBtn.disabled=nh.disabled=!canOp();stw$('stwClock').textContent=typeof clk==='function'?clk(S.t):'';
  const b=stw$('stwBody'),top=b.scrollTop,left=b.scrollLeft;if(stwTab==='karte')return;const h=stwTab==='bild'?gleisbild():stwTab==='fahrplan'?bildfahrplan():alleZuege();if(h!==stwLast){stwLast=h;b.innerHTML=h;b.scrollTop=top;b.scrollLeft=left}
  const q=sel&&sel.t==='s'?SG[sel.i]:null,main=q&&(q.kind==='E'||q.kind==='B');
  {const insp=stw$('stwSel');let ih;

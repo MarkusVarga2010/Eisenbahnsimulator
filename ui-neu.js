@@ -282,22 +282,12 @@
     if (!p || !body) return;
     const topbar = p.querySelector(".sbar"), route = $("stwRoute");
 
-    // Statusanzeige im Kopf
-    const chips = mk("div"); chips.id = "stwChips";
-    if (route) route.after(chips);
+    // Zustände der Knöpfe als Farbe sichtbar machen
     const upd = () => {
       if (!p.classList.contains("on")) return;
-      try {
-        const T = (window.STW_TRAINS ? window.STW_TRAINS() : []).filter(t => !t.side);
-        const stehend = T.filter(t => t.v != null && t.v < 1).length;
-        const snap = window.STW_API ? window.STW_API.snapshot() : { s: [], w: [] };
-        const fahrt = snap.s.filter(x => x === "fahrt").length, abz = snap.w.filter(Boolean).length;
-        chips.innerHTML = `<span>Züge <b>${T.length}</b></span><span class="w">stehend <b>${stehend}</b></span><span class="g">Fahrt gestellt <b>${fahrt}</b></span><span>Weichen abzweigend <b>${abz}</b></span>`;
-      } catch (e) {}
-      // Zustände der Knöpfe als Farbe sichtbar machen
-      topbar.querySelectorAll("button").forEach(b => {
+      p.querySelectorAll("button").forEach(b => {
         const t = b.textContent;
-        if (/^Alle Züge automatisch/.test(t)) { b.classList.toggle("zl-an", /Ein/.test(t)); b.classList.toggle("zl-aus", /Aus/.test(t)); }
+        if (/^Automatik:/.test(t)) { b.classList.toggle("zl-an", /Ein/.test(t)); b.classList.toggle("zl-aus", /Aus/.test(t)); }
         if (/^Nothalt/.test(t)) { b.classList.add("n-halt"); b.removeAttribute("style"); }
       });
     };

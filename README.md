@@ -195,3 +195,9 @@ Nicht umgesetzt: eine vollständige Entflechtung der übrigen Dateien, die sich 
 **Korrektur Startscreen:** Die „Fortsetzen“-Knöpfe (eine Zeile je gespeicherter Strecke) stehen jetzt in einem Menü „Fahrt fortsetzen (n)“ in der Startleiste. Einstellungszeilen stehen immer untereinander (Beschriftung oben, Auswahl darunter) und passen sich jeder Fensterbreite an. Die Stylesheet- und Skript-Dateien tragen `?v=5`, damit der Browser keine alte Version aus dem Zwischenspeicher verwendet.
 
 **Schwierigkeit:** Die Schnellauswahl Einsteiger / Realistisch / Profi steht wieder zur Verfügung, jetzt als erste Zeile im Abschnitt „Zug & Fahrt“ (keine eigene Karte mehr). Sie setzt Zugsicherung, Fahrverhalten, Fahrhilfe, Störungen, rote Signale, Gegenverkehr, Wetter, Anfangsverspätung und KI-Züge; danach lässt sich jede Einstellung einzeln ändern, und die Markierung erlischt dann. Alle 21 Einstellungen des Spiels sind weiterhin in den fünf Abschnitten erreichbar.
+
+**Stellwerk aufgeräumt (Stufe 4):**
+- Kopfleiste: Stellwerksname (mit Strecke darunter), vier Reiter (Gleisbild, Fahrplan, Züge, Karte), Automatik, Nothalt, Uhr und ein Menü „⋯“. Zoom, Stellpult, Farbenblind-Modus, Tastenkürzel, Streckenwahl des Stellwerks und „Zum Führerstand“ stehen im Menü. Die Statuschips sind entfernt (Zahlen stehen im Reiter „Züge“).
+- Gleisbild: keine Kontrolllampen, keine Uhr, keine Fußzeile mehr; Legende in einer Zeile; Signale tragen nur ihre Kennung (Zustand zeigen Farbe und Balken); Züge zeigen nur Tempo bzw. den Halt-Grund.
+- Bedienleiste: zeigt nur die Knöpfe zur Auswahl (Signal → Fahrstraße/Halt/Automatik/Start→Ziel, Weiche → Umstellen/Störung); ohne Auswahl nur ein Hinweis.
+- Protokoll: eine Zeile mit der neuesten Meldung, Klick klappt es auf.
